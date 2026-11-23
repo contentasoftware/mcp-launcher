@@ -66,14 +66,14 @@ const buyUrl = {
 };
 
 /**
- * "$129, a one-time purchase..." The price is read from the buy page's getPrice() table (its first
+ * "$129 to buy once, or subscribe..." The price is read from the buy page's getPrice() table (its first
  * 'lifetime' entry is the USD default), so the README never carries a second copy of the number.
  */
 export function priceLine(key) {
   const php = fs.readFileSync(path.join(contenta, buyPage[key]), 'utf8');
   const m = php.match(/'lifetime'\s*=>\s*'(\$\d+)'/);
   if (!m) throw new Error(`${key}: no 'lifetime' price in ${buyPage[key]}`);
-  return `${m[1]}, a one-time purchase. No subscription needed. Prices: ${buyUrl[key]}`;
+  return `${m[1]} to buy once, or subscribe. Prices: ${buyUrl[key]}`;
 }
 
 /** Developer facts per app: the schedule example, and what --json prints and the exit codes mean (one contract for all four). Match the skills. */
