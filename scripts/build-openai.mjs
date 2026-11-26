@@ -97,7 +97,7 @@ const openaiEdits = {
   ],
   cad: [
     [/^cadconvert register <email> <key>.*\n/m, ''],
-    [/^- Trial: .*$/m, '- Without a licence: 10 conversions at full quality within 30 days of the first launch. After that nothing is blocked: STEP/IGES/BREP to a mesh format is meshed at `draft` whatever `--quality` says, and every export carries a trial note (FBX gets draft only). Before a batch, convert one of its files with `convert --json`; when the result has `trialExport: true`, tell the user before converting the rest that STEP/IGES/BREP parts will be meshed at draft quality and carry a trial note.' + NO_KEYS],
+    [/^- Trial: .*$/m, '- Without a licence nothing is limited in time: 10 conversions at full quality. After that nothing is blocked: STEP/IGES/BREP to a mesh format is meshed at `draft` whatever `--quality` says, and every export carries a trial note (FBX gets draft only). Before a batch, convert one of its files with `convert --json`; when the result has `trialExport: true`, tell the user before converting the rest that STEP/IGES/BREP parts will be meshed at draft quality and carry a trial note.' + NO_KEYS],
   ],
 };
 const forOpenAI = (skill, key, desktop) => {
@@ -233,7 +233,7 @@ for (const app of apps) {
     homepage: app.websiteUrl,
     repository: 'https://github.com/contentasoftware/mcp-launcher',
     license: 'MIT',
-    keywords: ['windows', 'batch', 'local', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 4)],
+    keywords: [...new Set(['windows', 'batch', 'local', ...app.summary.split(/[ ,/]+/).map((w) => w.toLowerCase()).filter((w) => w.length > 3)])].slice(0, 7),
     extensions: {
       'com.openai': {
         interface: {
@@ -243,10 +243,12 @@ for (const app of apps) {
             (desktop
               ? `${l.purpose} ${appName} is a Windows desktop app for ${app.summary}; this plugin connects the agent to ` +
                 `the app's own tools on your PC, so you ask in plain words and the work runs on your own computer, on your ` +
-                `own files. It needs ${appName} installed (${app.downloadUrl}). ${desktopWindow(appName)}`
+                `own files. The app sends usage statistics and crash reports to ContentaSoft, never your files; turn them off ` +
+                `in the app's Settings, Privacy.${app.key === 'cc' ? ' ai_transform sends the image to Google Gemini with your own Gemini API key.' : ''} It needs ${appName} installed (${app.downloadUrl}). ${desktopWindow(appName)}`
               : `${l.purpose} ${appName} is a Windows desktop app for ${app.summary}; this skill teaches the agent its ` +
                 `command-line tool (${cli}), so you ask in plain words and the work runs on your own PC, ` +
-                `on your own files. It needs ${appName} installed (${app.downloadUrl}). In Codex the ` +
+                `on your own files. The app sends usage statistics and crash reports to ContentaSoft, never your files; turn them off ` +
+                `in the app's Settings, Privacy.${app.key === 'cc' ? ' ai_transform sends the image to Google Gemini with your own Gemini API key.' : ''} It needs ${appName} installed (${app.downloadUrl}). In Codex the ` +
                 `agent runs the commands for you; in ChatGPT it tells you which command to run. ${desktopWindow(appName)}`) +
             `${app.key === 'cad' ? ` ${cadFormats.native}` : ''} Support: bruno@contenta-software.com`,
           developerName: 'ContentaSoft AB',
