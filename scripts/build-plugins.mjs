@@ -1,5 +1,5 @@
 // Generates the four Claude plugin bundles (one per app) from apps.json into
-// D:\Drive\Contenta\Tools\mcp-plugins\<plugin>\ — each folder is its own git repo, submitted to the
+// D:\Contenta\Tools\mcp-plugins\<plugin>\ — each folder is its own git repo, submitted to the
 // Claude directory as a plugin bundle (plugin at the repo root). Skills are copied from the public
 // docs repo (ContentaSoft/skills/<skill>/SKILL.md). Run `npm run plugins`, then
 // `claude plugin validate <folder>` for each.
