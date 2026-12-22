@@ -103,7 +103,7 @@ function withAttribution(url) {
 }
 
 /** `state` is { exe, error } when the app was found but could not be started. */
-function getStartedText(platform, state) {
+function getStartedText(platform, state, newlyInstalledExe) {
   if (platform !== 'win32') {
     return `${app.product} is a Windows desktop app (${app.summary}). It runs on Windows 10 and 11 only, ` +
       `so its tools can't be used on this computer. More: ${withAttribution(app.websiteUrl)}`;
@@ -118,6 +118,11 @@ function getStartedText(platform, state) {
       '3. Restart the AI client or reconnect this MCP server.',
     ].join('\n');
   }
+  const licence = `After buying, the licence key arrives by email. The user enters it in the app's Register page, or runs ${app.exe.replace('.exe', '')} register <email> <key> in a terminal; the key does not need to go through this chat.`;
+  if (newlyInstalledExe) {
+    return `${app.product} is now installed (${newlyInstalledExe}). Reconnect this MCP server or restart the AI client; ` +
+      `its tools (${app.tools.join(', ')}) then become available. No need to download it again.\n\n${licence}`;
+  }
   return [
     `${app.product} is not installed on this computer. It is a Windows desktop app for ${app.summary}; ` +
       `its MCP tools (${app.tools.join(', ')}) run on this PC, on local files.`,
@@ -128,7 +133,7 @@ function getStartedText(platform, state) {
       'if SmartScreen or an antivirus blocks it, or the download stalls, the same page has an offline installer.',
     '3. Restart the AI client or reconnect this MCP server. This server then starts the app\'s own MCP server with the tools above.',
     '',
-    `After buying, the licence key arrives by email. The user enters it in the app's Register page, or runs ${app.exe.replace('.exe', '')} register <email> <key> in a terminal; the key does not need to go through this chat.`,
+    licence,
   ].join('\n');
 }
 
@@ -138,8 +143,8 @@ const err = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message
 const validId = (id) => typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id));
 
 /** Per-connection state: the negotiated protocol version decides whether batches are legal. */
-function newSession(platform = process.platform, state = null) {
-  return { platform, state, version: null };
+function newSession(platform = process.platform, state = null, probe = () => findAll()) {
+  return { platform, state, probe, version: null };
 }
 
 function handleMessage(msg, session, inBatch) {
@@ -194,7 +199,11 @@ function handleMessage(msg, session, inBatch) {
       if (params.name !== 'get_started') {
         return err(id, -32602, `Unknown tool: ${params.name}. ${app.product} is not available; call get_started.`);
       }
-      return reply({ content: [{ type: 'text', text: getStartedText(platform, state) }] });
+      let newlyInstalledExe;
+      if (platform === 'win32' && state === null) {
+        try { newlyInstalledExe = session.probe()[0]; } catch { /* Keep the original setup instructions. */ }
+      }
+      return reply({ content: [{ type: 'text', text: getStartedText(platform, state, newlyInstalledExe) }] });
     }
     default:
       return err(id, -32601, `Method not found: ${msg.method}`);

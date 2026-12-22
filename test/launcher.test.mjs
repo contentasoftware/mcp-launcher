@@ -32,7 +32,9 @@ test('override env wins; nothing found = null; non-Windows looks only at the ove
   assert.deepEqual(L.candidatePaths({ LOCALAPPDATA: 'x', PATH: 'y' }, 'darwin'), []);
 });
 
-const call = (obj, platform = 'win32') => JSON.parse(L.handleLine(JSON.stringify(obj), platform));
+// Model a missing app even on machines where Converter is installed.
+const call = (obj, platform = 'win32') =>
+  JSON.parse(L.handleLine(JSON.stringify(obj), platform, L.newSession(platform, null, () => [])));
 
 test('stub: initialize negotiates and says the app is missing', () => {
   const r = call({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
@@ -61,6 +63,39 @@ test('stub: get_started names the install pitfalls and how to enter a licence ke
   assert.match(text, /offline installer/);
   assert.match(text, /SmartScreen/);
   assert.match(text, /contenta register <email> <key>/);
+});
+
+function getStarted(session) {
+  const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_started' } };
+  const response = JSON.parse(L.handleLine(JSON.stringify(request), session.platform, session));
+  assert.equal(response.error, undefined);
+  return response.result.content[0].text;
+}
+
+test('stub: get_started sees an install made after start', () => {
+  const exe = 'C:\\Users\\u\\AppData\\Local\\Programs\\ContentaConverter\\contenta.exe';
+  const session = L.newSession('win32', null, () => [exe]);
+  const text = getStarted(session);
+  assert.ok(text.includes('is now installed (' + exe + ')'), text);
+  assert.match(text, /Reconnect this MCP server/);
+  assert.match(text, /convert_image/);
+  assert.match(text, /contenta register <email> <key>/);
+  assert.doesNotMatch(text, /is not installed|download\.php/);
+});
+
+test('stub: get_started checks the per-user path again on the same connection', () => {
+  const exe = 'C:\\Users\\u\\AppData\\Local\\Programs\\ContentaConverter\\contenta.exe';
+  let installed = false;
+  const session = L.newSession('win32', null, () => L.findAll(winEnv(), 'win32', (p) => installed && p === exe));
+  assert.equal(getStarted(session), L.getStartedText('win32', null));
+  installed = true;
+  assert.ok(getStarted(session).includes(exe));
+});
+
+test('stub: get_started keeps the download text for empty or failed probes', () => {
+  const expected = L.getStartedText('win32', null);
+  assert.equal(getStarted(L.newSession('win32', null, () => [])), expected);
+  assert.equal(getStarted(L.newSession('win32', null, () => { throw new Error('unreadable'); })), expected);
 });
 
 test('stub: on macOS/Linux get_started says Windows only', () => {
