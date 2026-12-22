@@ -52,7 +52,7 @@ export function stubPs1(app, version, host = 'Claude Code plugin') {
       'if SmartScreen or an antivirus blocks it, or the download stalls, the same page has an offline installer.',
     "3. Restart the AI client or reconnect this MCP server. This server then starts the app's own MCP server with the tools above.",
     '',
-    `After buying, the licence key arrives by email. The user enters it in the app's Register page, or runs ${app.exe.replace('.exe', '')} register <email> <key> in a terminal; the key does not need to go through this chat.`,
+    `After buying, the licence key arrives by email. Once the app is installed and this server has reconnected, you can call register_license with the purchase email and key in this chat. The user can also enter them on the app's Register page or run ${app.exe.replace('.exe', '')} register <email> <key> in a terminal.`,
   ].join('\n');
   return `# ${app.product} MCP stub for the ${host}: runs only when the app is not installed and Node.js
 # is missing. Serves one tool, get_started, which tells the agent how to install the app. Sends nothing anywhere.

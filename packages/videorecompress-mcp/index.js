@@ -118,7 +118,7 @@ function getStartedText(platform, state, newlyInstalledExe) {
       '3. Restart the AI client or reconnect this MCP server.',
     ].join('\n');
   }
-  const licence = `After buying, the licence key arrives by email. The user enters it in the app's Register page, or runs ${app.exe.replace('.exe', '')} register <email> <key> in a terminal; the key does not need to go through this chat.`;
+  const licence = `After buying, the licence key arrives by email. Once the app is installed and this server has reconnected, you can call register_license with the purchase email and key in this chat. The user can also enter them on the app's Register page or run ${app.exe.replace('.exe', '')} register <email> <key> in a terminal.`;
   if (newlyInstalledExe) {
     return `${app.product} is now installed (${newlyInstalledExe}). Reconnect this MCP server or restart the AI client; ` +
       `its tools (${app.tools.join(', ')}) then become available. No need to download it again.\n\n${licence}`;

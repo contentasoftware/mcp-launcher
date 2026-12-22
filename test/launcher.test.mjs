@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stubPs1 } from '../scripts/launchers.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
@@ -58,11 +59,27 @@ test('stub: get_started gives the attributed download link and the steps', () =>
   assert.match(text, /convert_image/);
 });
 
+function assertRegistration(text) {
+  // The tool list already names register_license. Check the instructions themselves.
+  assert.match(text, /call register_license with the purchase email and key in this chat/);
+  assert.match(text, /Register page/);
+  assert.match(text, /contenta register <email> <key>/);
+  assert.doesNotMatch(text, /does not need to go through this chat/);
+}
+
+test('PowerShell stub gives the same licence registration options', () => {
+  const { apps, version } = require('../apps.json');
+  const script = stubPs1(apps.find((app) => app.key === 'cc'), version);
+  assertRegistration(script);
+  const licence = L.getStartedText('win32').split('\n').at(-1);
+  assert.ok(script.includes(licence), 'Keep Node and PowerShell registration wording identical');
+});
+
 test('stub: get_started names the install pitfalls and how to enter a licence key', () => {
   const text = call({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_started', arguments: {} } }).result.content[0].text;
   assert.match(text, /offline installer/);
   assert.match(text, /SmartScreen/);
-  assert.match(text, /contenta register <email> <key>/);
+  assertRegistration(text);
 });
 
 function getStarted(session) {
@@ -79,7 +96,7 @@ test('stub: get_started sees an install made after start', () => {
   assert.ok(text.includes('is now installed (' + exe + ')'), text);
   assert.match(text, /Reconnect this MCP server/);
   assert.match(text, /convert_image/);
-  assert.match(text, /contenta register <email> <key>/);
+  assertRegistration(text);
   assert.doesNotMatch(text, /is not installed|download\.php/);
 });
 
