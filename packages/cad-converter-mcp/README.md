@@ -5,7 +5,7 @@
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **3D CAD Converter** on your Windows PC: converting STEP, IGES, STL, OBJ, FBX, glTF, 3MF and other 3D/CAD files.
 
-3D CAD Converter is a Windows 10/11 desktop app with a free trial: https://www.contenta-software.com/3dcadconverter/download.php
+3D CAD Converter is a Windows 10/11 desktop app with a free trial: https://www.contenta-software.com/3dcadconverter/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
 
 ## How it works
 

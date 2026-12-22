@@ -5,7 +5,7 @@
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **Contenta Photo Converter** on your Windows PC: batch image conversion, resizing, effects, metadata, PDF albums and slideshows for 100+ image formats.
 
-Contenta Photo Converter is the MCP server of **Contenta Converter**, a Windows 10/11 desktop app with a free trial: https://www.contenta-converter.com/download.php
+Contenta Photo Converter is the MCP server of **Contenta Converter**, a Windows 10/11 desktop app with a free trial: https://www.contenta-converter.com/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
 
 ## How it works
 

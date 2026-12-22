@@ -5,7 +5,7 @@
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **AI Video Enhancer Studio** on your Windows PC: upscaling, stabilizing, denoising and frame-rate conversion of videos on an NVIDIA RTX GPU.
 
-AI Video Enhancer Studio is a Windows 10/11 desktop app with a free trial: https://www.contenta-software.com/aivideoenhancer/download.php
+AI Video Enhancer Studio is a Windows 10/11 desktop app with a free trial: https://www.contenta-software.com/aivideoenhancer/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
 
 ## How it works
 

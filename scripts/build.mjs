@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trial, trialTail, reference } from './texts.mjs';
+import { trial, trialTail, reference, withMcpAttribution } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -50,7 +50,7 @@ for (const app of apps) {
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **${app.product}** on your Windows PC: ${app.summary}.
 
-${app.appName ? `${app.product} is the MCP server of **${appName}**, a` : `${app.product} is a`} Windows 10/11 desktop app with a free trial: ${app.downloadUrl}
+${app.appName ? `${app.product} is the MCP server of **${appName}**, a` : `${app.product} is a`} Windows 10/11 desktop app with a free trial: ${withMcpAttribution(app.downloadUrl, 'npm')}
 
 ## How it works
 

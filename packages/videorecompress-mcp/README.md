@@ -5,7 +5,7 @@
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **VideoRecompress Studio** on your Windows PC: shrinking video files with H.265/AV1 and GPU encoding, one file or a whole folder.
 
-VideoRecompress Studio is a Windows 10/11 desktop app with a free trial: https://www.contenta-software.com/videorecompress/download.php
+VideoRecompress Studio is a Windows 10/11 desktop app with a free trial: https://www.contenta-software.com/videorecompress/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
 
 ## How it works
 

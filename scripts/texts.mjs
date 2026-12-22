@@ -65,6 +65,18 @@ const buyUrl = {
   cad: 'https://www.contenta-software.com/3dcadconverter/buy.php',
 };
 
+/** Tag download/buy links with MCP attribution, preserving existing query params and skipping if already tagged. */
+export function withMcpAttribution(url, campaign) {
+  if (/(?:[?&])utm_source=/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}utm_source=mcp&utm_medium=agent&utm_campaign=${encodeURIComponent(campaign)}`;
+}
+
+/** Return the buy.php URL for an app key tagged with MCP attribution. */
+export function attributedBuyUrl(key, campaign = 'plugin') {
+  if (!buyUrl[key]) throw new Error(`Unknown app key: ${key}`);
+  return withMcpAttribution(buyUrl[key], campaign);
+}
+
 /**
  * "$129 to buy once, or subscribe..." The price is read from the buy page's getPrice() table (its first
  * 'lifetime' entry is the USD default), so the README never carries a second copy of the number.
@@ -73,7 +85,7 @@ export function priceLine(key) {
   const php = fs.readFileSync(path.join(contenta, buyPage[key]), 'utf8');
   const m = php.match(/'lifetime'\s*=>\s*'(\$\d+)'/);
   if (!m) throw new Error(`${key}: no 'lifetime' price in ${buyPage[key]}`);
-  return `${m[1]} to buy once, or subscribe. Prices: ${buyUrl[key]}`;
+  return `${m[1]} to buy once, or subscribe. Prices: ${attributedBuyUrl(key, 'plugin')}`;
 }
 
 /** Developer facts per app: the schedule example, and what --json prints and the exit codes mean (one contract for all four). Match the skills. */

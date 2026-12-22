@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeCrlf, launchCmd, stubPs1 } from './launchers.mjs';
-import { trial, trialTail, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference } from './texts.mjs';
+import { trial, trialTail, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -157,7 +157,7 @@ Client-by-client instructions: https://www.npmjs.com/package/${app.package}
 
 ## What you need
 
-- Windows 10 or 11 with **${appName}** installed. It has a free trial: ${app.downloadUrl}
+- Windows 10 or 11 with **${appName}** installed. It has a free trial: ${withMcpAttribution(app.downloadUrl, 'plugin')}
   (if it is not installed yet, the \`get_started\` tool gives the agent the download link and the steps).
 - Nothing else for the Claude Code plugin: its launcher is a Windows batch file (\`server/launch.cmd\`) that starts the
   app's own MCP server. Node.js is not required; only the \`npx\` route for other clients needs it.
