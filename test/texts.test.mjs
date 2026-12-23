@@ -50,6 +50,9 @@ test('attributedBuyUrl returns tagged buy.php URLs for cc, vr, aive and cad', ()
 
 test('every packages/*/README.md download.php and buy.php link carries utm_source=mcp&utm_medium=agent&utm_campaign=npm', () => {
   const pkgRoot = path.join(root, 'packages');
+  const { apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
+  const appByDir = new Map(apps.map((app) => [app.package.split('/')[1], app]));
+
   const readmes = fs.readdirSync(pkgRoot, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => path.join(pkgRoot, d.name, 'README.md'))
@@ -60,19 +63,36 @@ test('every packages/*/README.md download.php and buy.php link carries utm_sourc
 
   let linkCount = 0;
   for (const file of readmes) {
+    const rel = path.relative(root, file);
+    const dirName = path.basename(path.dirname(file));
+    const app = appByDir.get(dirName);
+    assert.ok(app, `${rel} has no matching entry in apps.json`);
+    const appName = app.appName || app.product;
+    const cli = app.exe.replace('.exe', '');
+
     const content = fs.readFileSync(file, 'utf8');
     const urls = content.match(/https?:\/\/[^\s)>"']*(?:download|buy)\.php[^\s)>"']*/g) || [];
-    assert.ok(urls.length > 0, `${path.relative(root, file)} has no download.php or buy.php URL`);
+    assert.ok(urls.length > 0, `${rel} has no download.php or buy.php URL`);
     for (const url of urls) {
       linkCount++;
-      assert.equal((url.match(/\?/g) || []).length, 1, `${path.relative(root, file)} must have exactly one '?': ${url}`);
+      assert.equal((url.match(/\?/g) || []).length, 1, `${rel} must have exactly one '?': ${url}`);
       const parsed = new URL(url);
-      assert.equal(parsed.searchParams.get('utm_source'), 'mcp', `${path.relative(root, file)}: ${url}`);
-      assert.equal(parsed.searchParams.get('utm_medium'), 'agent', `${path.relative(root, file)}: ${url}`);
-      assert.equal(parsed.searchParams.get('utm_campaign'), 'npm', `${path.relative(root, file)}: ${url}`);
+      assert.equal(parsed.searchParams.get('utm_source'), 'mcp', `${rel}: ${url}`);
+      assert.equal(parsed.searchParams.get('utm_medium'), 'agent', `${rel}: ${url}`);
+      assert.equal(parsed.searchParams.get('utm_campaign'), 'npm', `${rel}: ${url}`);
     }
+
+    const buyUrls = urls.filter((url) => url.includes('buy.php'));
+    assert.equal(buyUrls.length, 1, `${rel} must contain exactly one buy.php URL`);
+    assert.equal(buyUrls[0], texts.attributedBuyUrl(app.key, 'npm'), `${rel} buy.php URL mismatch`);
+
+    const expectedAfterBuying = texts.afterBuyingLine(appName, cli);
+    assert.ok(content.includes('register_license'), `${rel} must mention register_license`);
+    assert.ok(content.includes(expectedAfterBuying), `${rel} must include afterBuyingLine(appName, cli)`);
+    assert.doesNotMatch(content, /does not need to go through/i, `${rel} must not contain old chat disclaimer`);
+    assert.doesNotMatch(content, /\$\d/, `${rel} must not contain hardcoded dollar prices`);
   }
-  assert.ok(linkCount >= 4);
+  assert.ok(linkCount >= 8);
 });
 
 test('afterBuyingLine names register_license, Register page, and CLI register command without old sentence', () => {

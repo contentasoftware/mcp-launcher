@@ -71,6 +71,8 @@ Once the app is installed you can also skip the launcher: `"command": "videoreco
   client connected, trial state) to ContentaSoft; turn it off in the app's settings. Privacy policy:
   https://www.contenta-software.com/videorecompress/privacy.php
 - The free trial has no end date: the first 10 files per PC are unrestricted, later ones are watermarked and cut at 10 minutes. `videorecompress status` shows how many free files are left; a batch spends one per file. Nothing stops working; a licence removes the limits.
+- Buy once or subscribe: https://www.contenta-software.com/videorecompress/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
+- After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on VideoRecompress Studio's Register page or run `videorecompress register <email> <key>` in a terminal.
 
 ## License
 

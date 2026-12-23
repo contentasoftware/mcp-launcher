@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trial, trialTail, reference, withMcpAttribution } from './texts.mjs';
+import { trial, trialTail, reference, withMcpAttribution, attributedBuyUrl, afterBuyingLine } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -116,6 +116,8 @@ Once the app is installed you can also skip the launcher: \`"command": "${app.ex
   client connected, trial state) to ContentaSoft; turn it off in the app's settings. Privacy policy:
   ${app.privacyUrl}${app.networkNote ? `\n- ${app.networkNote}` : ''}
 - ${trial[app.key]} ${trialTail}
+- Buy once or subscribe: ${attributedBuyUrl(app.key, 'npm')}
+- ${afterBuyingLine(appName, app.exe.replace('.exe', ''))}
 
 ## License
 

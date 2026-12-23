@@ -71,6 +71,8 @@ Once the app is installed you can also skip the launcher: `"command": "cadconver
   client connected, trial state) to ContentaSoft; turn it off in the app's settings. Privacy policy:
   https://www.contenta-software.com/3dcadconverter/privacy.php
 - The free trial has no end date: the first 10 conversions per PC come out at full quality (plus a newsletter bonus); after that STEP/IGES/BREP to a mesh is meshed at draft quality and every export carries a trial note. `cadconvert status` shows how many full-quality conversions are left. Nothing stops working; a licence removes the limits.
+- Buy once or subscribe: https://www.contenta-software.com/3dcadconverter/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
+- After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on 3D CAD Converter's Register page or run `cadconvert register <email> <key>` in a terminal.
 
 ## License
 
