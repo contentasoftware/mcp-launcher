@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeCrlf, launchCmd, stubPs1 } from './launchers.mjs';
-import { trial, trialTail, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution } from './texts.mjs';
+import { trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -134,8 +134,7 @@ ${desktopWindow(appName)}
 
 - ${priceLine(app.key)}
 - ${trial[app.key]} ${trialTail}
-- After buying, the licence key arrives by email. Enter it in ${appName}'s Register page, or run
-  \`${cli} register <email> <key>\` in a terminal. The key does not need to go through the chat.
+- ${afterBuyingLine(appName, cli)}
 ${formats}
 ## Install
 

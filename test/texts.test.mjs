@@ -74,3 +74,21 @@ test('every packages/*/README.md download.php and buy.php link carries utm_sourc
   }
   assert.ok(linkCount >= 4);
 });
+
+test('afterBuyingLine names register_license, Register page, and CLI register command without old sentence', () => {
+  assert.equal(typeof texts.afterBuyingLine, 'function');
+
+  const line = texts.afterBuyingLine('Contenta Converter', 'contenta');
+  assert.match(line, /register_license/);
+  assert.match(line, /purchase email and key/i);
+  assert.match(line, /Contenta Converter's Register page/);
+  assert.match(line, /`contenta register <email> <key>`/);
+  assert.doesNotMatch(line, /does not need to go through/i);
+});
+
+test('build-plugins.mjs calls afterBuyingLine(appName, cli) and drops the old chat disclaimer', () => {
+  const src = fs.readFileSync(path.join(root, 'scripts', 'build-plugins.mjs'), 'utf8');
+  assert.match(src, /\bafterBuyingLine\b.*from\s+['"]\.\/texts\.mjs['"]/);
+  assert.ok(src.includes('- ${afterBuyingLine(appName, cli)}'));
+  assert.ok(!src.includes('The key does not need to go through the chat.'));
+});

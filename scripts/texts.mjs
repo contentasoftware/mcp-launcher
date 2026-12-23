@@ -16,6 +16,10 @@ export const trial = {
 
 export const trialTail = 'Nothing stops working; a licence removes the limits.';
 
+/** Licence-registration line shared by the generated Claude plugin READMEs. */
+export const afterBuyingLine = (appName, cli) =>
+  `After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call \`register_license\` with the purchase email and key in chat; you can also enter them on ${appName}'s Register page or run \`${cli} register <email> <key>\` in a terminal.`;
+
 /**
  * Plain-language requests that open each Claude README, for buyers who never use a command line.
  * Each one maps to a recipe or command in the app's skill; keep it that way.
