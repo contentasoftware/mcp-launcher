@@ -10,7 +10,9 @@
     "index.js",
     "app.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "glama.json",
+    "smithery.yaml"
   ],
   "engines": {
     "node": ">=18"
@@ -28,13 +30,19 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "windows",
-    "shrinking",
-    "video",
-    "files",
-    "with",
-    "H.265",
-    "encoding"
+    "batch",
+    "video-compression",
+    "video-converter",
+    "h265",
+    "hevc",
+    "av1",
+    "vp9",
+    "mp4",
+    "mkv",
+    "nvenc",
+    "gpu"
   ]
 }

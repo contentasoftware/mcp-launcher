@@ -10,7 +10,9 @@
     "index.js",
     "app.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "glama.json",
+    "smithery.yaml"
   ],
   "engines": {
     "node": ">=18"
@@ -28,13 +30,19 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "windows",
-    "upscaling",
-    "stabilizing",
-    "denoising",
-    "frame-rate",
-    "conversion",
-    "videos"
+    "video-upscaler",
+    "video-enhancer",
+    "rtx",
+    "nvidia",
+    "rife",
+    "frame-interpolation",
+    "60fps",
+    "deinterlace",
+    "denoise",
+    "stabilize",
+    "vhs"
   ]
 }

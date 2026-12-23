@@ -18,7 +18,10 @@ const write = (file, text) => {
 
 for (const app of apps) {
   const dir = path.join(root, 'packages', app.package.split('/')[1]);
-  const { tools, ...appRest } = app;
+  const { tools, keywords: appKeywords, pluginRepo, ...appRest } = app;
+  const keywords = Array.isArray(appKeywords) && appKeywords.length > 0
+    ? appKeywords
+    : ['mcp', 'model-context-protocol', 'windows', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 6)];
 
   write(path.join(dir, 'index.js'), launcher);
   write(path.join(dir, 'app.json'), JSON.stringify({ ...appRest, tools }, null, 2) + '\n');
@@ -29,7 +32,7 @@ for (const app of apps) {
     description: `MCP server for ${app.product} — ${app.registryDescription}`,
     mcpName: app.registryName,
     bin: { [app.bin]: 'index.js' },
-    files: ['index.js', 'app.json', 'README.md', 'LICENSE'],
+    files: ['index.js', 'app.json', 'README.md', 'LICENSE', 'glama.json', 'smithery.yaml'],
     engines: { node: '>=18' },
     // A scoped package is private unless published with --access public; make "npm publish" do the right thing.
     publishConfig: { access: 'public' },
@@ -37,8 +40,25 @@ for (const app of apps) {
     author: 'ContentaSoft AB',
     homepage: app.websiteUrl,
     repository: { type: 'git', url: `git+${repoUrl}.git`, directory: `packages/${path.basename(dir)}` },
-    keywords: ['mcp', 'model-context-protocol', 'windows', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 6)],
+    keywords,
   }, null, 2) + '\n');
+
+  write(path.join(dir, 'glama.json'), JSON.stringify({
+    $schema: 'https://glama.ai/mcp/schemas/server.json',
+    maintainers: ['contentasoftware'],
+  }, null, 2) + '\n');
+
+  write(path.join(dir, 'smithery.yaml'), [
+    '# Smithery.ai MCP directory manifest',
+    'startCommand:',
+    '  type: stdio',
+    '  configSchema:',
+    '    type: object',
+    '    properties: {}',
+    `  commandFunction: |-`,
+    `    (config) => ({ command: 'npx', args: ['-y', '${app.package}@${version}'] })`,
+    '',
+  ].join('\n'));
 
   // The app's own name where the listing name differs (CC lists as "Contenta Photo Converter", installs as "Contenta Converter").
   const appName = app.appName || app.product;
@@ -139,6 +159,17 @@ The launcher is MIT-licensed (see LICENSE). ${appName} itself is commercial soft
       transport: { type: 'stdio' },
     }],
   }, null, 2) + '\n');
+
+  if (pluginRepo) {
+    write(path.join(root, 'glama', `${pluginRepo}.Dockerfile`), [
+      `# Dockerfile for the Glama listing of contentasoftware/${pluginRepo} (paste into Glama's server settings).`,
+      `# The launcher needs no build step; on Linux it serves its get_started tool, which answers introspection.`,
+      `FROM node:22-alpine`,
+      `RUN npm install -g ${app.package}@${version}`,
+      `ENTRYPOINT ["${app.bin}"]`,
+      '',
+    ].join('\n'));
+  }
 
   console.log(`built ${app.package}@${version}`);
 }

@@ -10,7 +10,9 @@
     "index.js",
     "app.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "glama.json",
+    "smithery.yaml"
   ],
   "engines": {
     "node": ">=18"
@@ -28,13 +30,21 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "windows",
     "batch",
-    "image",
-    "conversion",
-    "resizing",
-    "effects",
-    "metadata"
+    "image-converter",
+    "photo-converter",
+    "raw",
+    "cr3",
+    "heic",
+    "avif",
+    "jxl",
+    "psd",
+    "pdf",
+    "qrp",
+    "exif",
+    "watermark"
   ]
 }

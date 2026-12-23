@@ -42,7 +42,9 @@ for (const app of apps) {
   const repo = repoName(p.name);
   const cmds = claudeInstall(p.name);
   const description = `${app.product} on your Windows PC from your AI agent: ${app.summary}. Runs locally on your files.`;
-  const keywords = [...new Set(['windows', 'batch', 'mcp', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 5)])];
+  const keywords = Array.isArray(app.keywords) && app.keywords.length > 0
+    ? app.keywords
+    : [...new Set(['windows', 'batch', 'mcp', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 5)])];
 
   write(path.join(dir, '.claude-plugin', 'plugin.json'), JSON.stringify({
     name: p.name,

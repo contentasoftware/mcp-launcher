@@ -10,7 +10,9 @@
     "index.js",
     "app.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "glama.json",
+    "smithery.yaml"
   ],
   "engines": {
     "node": ">=18"
@@ -28,13 +30,22 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "windows",
-    "converting",
-    "STEP",
-    "IGES",
-    "glTF",
-    "other",
-    "files"
+    "batch",
+    "cad",
+    "3d",
+    "step",
+    "iges",
+    "stl",
+    "glb",
+    "gltf",
+    "3mf",
+    "obj",
+    "fbx",
+    "ktx2",
+    "mesh",
+    "3d-printing"
   ]
 }
