@@ -5,4 +5,4 @@ startCommand:
     type: object
     properties: {}
   commandFunction: |-
-    (config) => ({ command: 'npx', args: ['-y', '@contentasoft/cad-converter-mcp@1.0.11'] })
+    (config) => ({ command: 'npx', args: ['-y', '@contentasoft/cad-converter-mcp@1.0.12'] })
