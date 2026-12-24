@@ -212,3 +212,53 @@ export function cadJobCommands({ price, freeCount }) {
     ]),
   ];
 }
+
+/**
+ * AIVE only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
+ * enhance_video, get_file_info, list_presets and get_license_status, and says the free-export count and the price
+ * once. The first result is a free 10-second clip with a before/after video (a clip uses no free export; see
+ * trial.aive). `price` is priceLine('aive'); `freeExports` is the clean full exports per PC.
+ */
+export function aiveJobCommands({ price, freeExports }) {
+  const p = String(price).replace(/\.$/, '');
+  const offer = `Your first ${freeExports} full exports on this PC are free, clean and full resolution, and 10-second clips stay free; after that a licence is ${p}${/https?:\/\/\S+$/.test(p) ? '' : '.'}`;
+  const cmd = (file, description, hint, lines) => ({
+    file,
+    markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${lines.join('\n')}\n`,
+  });
+  const clipStart = 'with `clip` set to about a third of the duration in seconds (0 for a video shorter than 30 seconds)';
+  return [
+    cmd('rescue-old-tape.md', 'Rescue an old tape (free 10-second before/after first)', '<captured VHS, Video8, Hi8 or MiniDV video>', [
+      'Restore $ARGUMENTS, a video captured from an old tape. Show a free sample before touching the whole tape.',
+      '',
+      '1. Call `get_file_info` with `input_path` set to the file, for its duration, resolution and isInterlaced.',
+      `2. Call \`enhance_video\` with \`input_path\` set to the file, preset \`tape_restoration\`, ${clipStart}, and compare \`true\`. Write next to the source unless the user named another place.`,
+      '3. Tell the user where the restored clip is (clipPath) and where the before/after video is (comparePaths), and ask them to watch the before/after.',
+      '4. Say plainly that this 10-second clip is free: it does not use a free export. Clips from one video can cover up to 30 seconds a day.',
+      '5. Offer the whole tape as a second step: the same `enhance_video` call without `clip`, which uses one full export. Run it only when the user says yes. `get_license_status` shows how many full exports are left.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    cmd('steady-shaky-video.md', 'Steady a shaky video (free 10-second before/after first)', '<video file>', [
+      'Steady $ARGUMENTS. Show a free sample before touching the whole video.',
+      '',
+      '1. Call `get_file_info` with `input_path` set to the file, for its duration and resolution.',
+      `2. Call \`enhance_video\` with \`input_path\` set to the file, stabilize \`medium\`, ${clipStart}, and compare \`true\`. Write next to the source unless the user named another place.`,
+      '3. Tell the user where the steadied clip is (clipPath) and where the before/after video is (comparePaths). Mention that steadying zooms in a little to hide the moving edge of the picture.',
+      '4. Say plainly that this 10-second clip is free: it does not use a free export.',
+      '5. Offer the whole video as a second step: the same `enhance_video` call without `clip`, which uses one full export. If the clip still shakes, offer stabilize `strong` instead. Run it only when the user says yes.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    cmd('whats-in-this-video.md', 'Show me what is in this video', '<video file>', [
+      'Show the user what $ARGUMENTS is, without enhancing it.',
+      '',
+      '1. Call `get_file_info` with `input_path` set to the file.',
+      '2. Answer in a few lines: its resolution, its duration, its frame rate, and whether it is interlaced (isInterlaced).',
+      '3. Say which preset fits: `tape_restoration` when the height is 576 lines or fewer or isInterlaced is true (an old tape, DV or TV capture). Otherwise call `list_presets` and name the one that fits what the user wants to fix.',
+      '',
+      'This does not enhance or convert anything, so it does not use a free export.',
+      `If the user then wants an enhanced copy, tell them, once and plainly: ${offer}`,
+    ]),
+  ];
+}

@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as texts from '../scripts/texts.mjs';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// Same shape as priceLine('aive'): "$129 to buy once, or subscribe. Prices: <url>".
+const price = `$129 to buy once, or subscribe. Prices: ${texts.attributedBuyUrl('aive', 'plugin')}`;
+const freeExports = 5;
+const allowedTools = ['enhance_video', 'get_file_info', 'list_presets', 'get_license_status'];
+// Every tool of the AIVE MCP server (apps.json); a tool name in a body must be one of these to be detected.
+const aiveTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'aive').tools;
+
+const commands = () => texts.aiveJobCommands({ price, freeExports });
+const byFile = () => Object.fromEntries(commands().map((c) => [c.file, c.markdown]));
+const count = (text, needle) => text.split(needle).length - 1;
+const countWord = (text, n) => (text.match(new RegExp(`(?<![\\d.])${n}(?![\\d.]|-second)`, 'g')) || []).length;
+const frontmatter = (md) => {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n/);
+  return m ? m[1] : null;
+};
+const body = (md) => md.replace(/^---\n[\s\S]*?\n---\n/, '');
+
+test('aiveJobCommands is exported as a function', () => {
+  assert.equal(typeof texts.aiveJobCommands, 'function');
+});
+
+test('aiveJobCommands returns exactly the three command files', () => {
+  assert.deepEqual(commands().map((c) => c.file).sort(), ['rescue-old-tape.md', 'steady-shaky-video.md', 'whats-in-this-video.md']);
+});
+
+test('each command has a frontmatter description and argument-hint', () => {
+  for (const { file, markdown } of commands()) {
+    const fm = frontmatter(markdown);
+    assert.ok(fm, `${file}: no frontmatter`);
+    assert.match(fm, /^description: \S.*$/m, `${file}: no description`);
+    assert.match(fm, /^argument-hint: \S.*$/m, `${file}: no argument-hint`);
+  }
+});
+
+test('bodies name only the four allowed tools', () => {
+  for (const { file, markdown } of commands()) {
+    const named = aiveTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
+    assert.ok(named.length > 0, `${file}: names no tool`);
+    for (const t of named) assert.ok(allowedTools.includes(t), `${file}: names ${t}`);
+    for (const m of markdown.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
+      assert.ok(allowedTools.includes(m[1]) || !/^(get|list|enhance|register|batch|extract|remix)_/.test(m[1]), `${file}: unknown tool ${m[1]}`);
+    }
+  }
+});
+
+test('rescue-old-tape runs a free tape_restoration clip with a before/after', () => {
+  const md = byFile()['rescue-old-tape.md'];
+  assert.match(md, /get_file_info/);
+  assert.match(md, /enhance_video/);
+  assert.match(md, /preset `?tape_restoration`?/);
+  assert.match(md, /\bclip\b/);
+  assert.match(md, /compare `?true`?/);
+  assert.match(md, /clipPath/);
+  assert.match(md, /comparePaths/);
+  assert.match(md, /does not use (up )?(a|any) free export/i);
+});
+
+test('steady-shaky-video runs a stabilize medium clip with a before/after', () => {
+  const md = byFile()['steady-shaky-video.md'];
+  assert.match(md, /enhance_video/);
+  assert.match(md, /stabilize `?medium`?/);
+  assert.match(md, /\bclip\b/);
+  assert.match(md, /compare `?true`?/);
+  assert.match(md, /does not use (up )?(a|any) free export/i);
+});
+
+test('whats-in-this-video only reads the file and picks a preset', () => {
+  const md = byFile()['whats-in-this-video.md'];
+  assert.match(md, /get_file_info/);
+  assert.doesNotMatch(md, /\benhance_video\b/);
+  assert.match(md, /isInterlaced/);
+  assert.match(md, /576/);
+  assert.match(md, /tape_restoration/);
+});
+
+test('each body says the price exactly once and the free-export count exactly once', () => {
+  for (const { file, markdown } of commands()) {
+    assert.equal(count(body(markdown), price), 1, `${file}: price`);
+    assert.equal(countWord(body(markdown), freeExports), 1, `${file}: free-export count`);
+  }
+});
+
+test('no body uses banned words', () => {
+  for (const { file, markdown } of commands()) {
+    for (const w of ['unlock', '30-day', 'RIFE', 'trial days']) {
+      assert.ok(!markdown.toLowerCase().includes(w.toLowerCase()), `${file}: contains ${w}`);
+    }
+  }
+});
+
+test('build-plugins.mjs writes AIVE commands behind one aive guard', () => {
+  const src = fs.readFileSync(path.join(root, 'scripts', 'build-plugins.mjs'), 'utf8');
+  assert.match(src, /aiveJobCommands\(\{ price: priceLine\('aive'\), freeExports: 5 \}\)/);
+  const call = src.indexOf('aiveJobCommands({');
+  const guard = src.lastIndexOf("app.key === 'aive'", call);
+  assert.ok(guard > 0 && call - guard < 200, 'aiveJobCommands call is not behind an app.key === \'aive\' guard');
+  assert.equal(count(src, 'aiveJobCommands('), 1);
+});

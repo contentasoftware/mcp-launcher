@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeCrlf, launchCmd, stubPs1 } from './launchers.mjs';
-import { trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution, cadJobCommands } from './texts.mjs';
+import { trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution, cadJobCommands, aiveJobCommands } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -110,6 +110,8 @@ for (const app of apps) {
 
   // CAD only: three job commands (/printable-stl, /web-ready-glb, /whats-in-this-file) for first results in one step.
   const jobCommands = app.key === 'cad' ? cadJobCommands({ price: priceLine('cad'), freeCount: 10 }) : [];
+  // AIVE only: three job commands (/rescue-old-tape, /steady-shaky-video, /whats-in-this-video), a free clip first.
+  if (app.key === 'aive') jobCommands.push(...aiveJobCommands({ price: priceLine('aive'), freeExports: 5 }));
   for (const { file, markdown } of jobCommands) write(path.join(dir, 'commands', file), markdown);
   const commandsList = jobCommands.length ? `
 ## Commands
