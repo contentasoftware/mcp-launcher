@@ -4,11 +4,19 @@
 //
 //   node scripts/agent-walk.mjs --package @contentasoft/cad-converter-mcp@1.0.12 --file part.step
 //   node scripts/agent-walk.mjs --local packages/cad-converter-mcp --file part.step [--out dir] [--timeout ms]
+//   node scripts/agent-walk.mjs --app vr --package @contentasoft/videorecompress-mcp@1.0.12 --file clip.mp4 --require-offer
+//
+// --app cc|vr|aive|cad (default cad) picks the job tool of steps 5-7 from JOBS. The answer that passes
+// the free allowance is then checked for the 5-part offer (checkOffer, BLD-MCP-AGENT-WALK-FOUR-APPS-
+// OFFER-CHECK): what the person got, the price, the tagged buy link, register_license, "in this chat".
+// Price and link are compared with the same session's get_license_status (step 4), never a price list.
+// The verdict goes in the transcript header and in offer-check.json {app, pass, missing} beside it.
 //
 // It installs no program and signs in nowhere: get_started is only asked for its text, and
 // register_license gets an obviously invalid key. The transcript leaves out the machine id, the user
 // name, the home folder, the host name and the key that was sent. Exit 0 when every step got an
-// answer, otherwise 1. No dependencies beyond Node itself.
+// answer, otherwise 1; with --require-offer also 1 when the offer check fails. No dependencies beyond
+// Node itself.
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,6 +30,109 @@ export const INVALID_KEY = 'INVALID-0000-0000-0000-WALK';
 export const INVALID_EMAIL = 'agent-walk@example.invalid';
 // Words that say the free allowance is passed (trial output is Draft quality / watermarked / trial-marked).
 const ALLOWANCE_PASSED = /draft quality|used up|watermark|trial-marked|no free|free (files|conversions|allowance) (are |is )?(over|gone|exhausted)/i;
+
+/**
+ * The job tool each app's walk drives in steps 5-7, and its arguments for one output file. `first` are
+ * the two named runs of steps 5-6, `again` the extension of the step-7 repeats. enhance_video gets one
+ * light enhancement because the real tool refuses a call that enables none.
+ */
+export const JOBS = {
+  cc: {
+    tool: 'convert_image',
+    first: (stem) => [{ label: 'PNG', name: stem, ext: 'png' }, { label: 'PNG (second file)', name: `${stem}-2`, ext: 'png' }],
+    again: 'png',
+    outDir: true, // convert_image takes a folder and names the file <stem>.<format> in it
+    args: (input, output) => ({ input_path: input, format: 'png', output_dir: path.dirname(output) }),
+  },
+  vr: {
+    tool: 'recompress_video',
+    first: (stem) => [{ label: 'MP4', name: stem, ext: 'mp4' }, { label: 'MP4 (second file)', name: `${stem}-2`, ext: 'mp4' }],
+    again: 'mp4',
+    args: (input, output) => ({ input_path: input, output_path: output }),
+  },
+  aive: {
+    tool: 'enhance_video',
+    first: (stem) => [{ label: 'MP4', name: stem, ext: 'mp4' }, { label: 'MP4 (second file)', name: `${stem}-2`, ext: 'mp4' }],
+    again: 'mp4',
+    args: (input, output) => ({ input_path: input, output_path: output, denoise: 'light' }),
+  },
+  cad: {
+    tool: 'convert_cad',
+    first: (stem) => [{ label: 'STL', name: stem, ext: 'stl' }, { label: 'GLB', name: stem, ext: 'glb' }],
+    again: 'stl',
+    args: (input, output) => ({ input_path: input, output_path: output }),
+  },
+};
+export const APPS = Object.keys(JOBS);
+export const OFFER_PARTS = ['got', 'price', 'link', 'register', 'sameChat'];
+const AGENT_TAG = 'utm_source=mcp&utm_medium=agent';
+
+/** JSON.parse of an answer, or null when it is not one JSON value. */
+function tryJson(text) {
+  if (typeof text !== 'string') return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+/** The first value under one of `keys` anywhere in a parsed JSON value (depth first), or undefined. */
+function deepFind(value, keys, depth = 0) {
+  if (!value || typeof value !== 'object' || depth > 8) return undefined;
+  if (!Array.isArray(value)) {
+    for (const k of keys) if (Object.hasOwn(value, k) && value[k] !== null && value[k] !== undefined) return value[k];
+  }
+  for (const v of Object.values(value)) {
+    const found = deepFind(v, keys, depth + 1);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** buyUrl and listPriceUsd from a get_license_status answer (its JSON), or null. */
+export function licenseFrom(text) {
+  const json = tryJson(text);
+  if (!json) return null;
+  const buyUrl = deepFind(json, ['buyUrl']);
+  const listPriceUsd = deepFind(json, ['listPriceUsd']);
+  return { buyUrl: typeof buyUrl === 'string' ? buyUrl : null, listPriceUsd: typeof listPriceUsd === 'number' ? listPriceUsd : null };
+}
+
+const nonEmptyPath = (v) => (typeof v === 'string' && v.trim() !== '') || (Array.isArray(v) && v.some((x) => typeof x === 'string' && x.trim() !== ''));
+// A written file in plain text: a drive path or a rooted path (not the // of a URL) with an extension.
+const PATH_IN_TEXT = /(?:^|[\s"'(`])(?:[A-Za-z]:[\\/]|\/(?!\/))[^\s"'`]*\.[A-Za-z0-9]{2,5}\b/;
+const LINK_END = /^(?:$|[\s.,;:)"'`\]>])/;
+
+/**
+ * The 5-part offer in one free-limit answer. `text` is the whole tool answer; when it is JSON with a
+ * trialNotice, that sentence (what an agent relays) must carry the offer, and a buyUrl field beside it
+ * does not count. `license` is { buyUrl, listPriceUsd } from the same session's get_license_status.
+ *   got      the answer names a written output, and the notice a trial word (watermark, Draft quality, cap)
+ *   price    "USD <n>" in the notice equals license.listPriceUsd
+ *   link     the notice contains license.buyUrl, and that link carries utm_source=mcp&utm_medium=agent
+ *   register the notice names register_license
+ *   sameChat the notice says "in this chat"
+ * Returns { pass, missing } with missing in that order. Pure: no I/O.
+ */
+export function checkOffer(text, license) {
+  if (typeof text !== 'string' || !text.trim()) return { pass: false, missing: [...OFFER_PARTS] };
+  const json = tryJson(text);
+  const trialNotice = json ? deepFind(json, ['trialNotice']) : undefined;
+  const notice = typeof trialNotice === 'string' ? trialNotice : text;
+  const missing = [];
+
+  const output = json ? deepFind(json, ['outputPath', 'outputPaths', 'outputs', 'clipPath', 'output_path', 'output']) : undefined;
+  const wroteFile = json ? nonEmptyPath(output) : PATH_IN_TEXT.test(text);
+  if (!wroteFile || !/watermark|draft quality|\bcap/i.test(notice)) missing.push('got');
+
+  const price = /USD (\d+)/.exec(notice);
+  if (!price || !license || typeof license.listPriceUsd !== 'number' || Number(price[1]) !== license.listPriceUsd) missing.push('price');
+
+  const url = license && typeof license.buyUrl === 'string' ? license.buyUrl : '';
+  const at = url ? notice.indexOf(url) : -1;
+  if (!url || !url.includes(AGENT_TAG) || at < 0 || !LINK_END.test(notice.slice(at + url.length))) missing.push('link');
+
+  if (!notice.includes('register_license')) missing.push('register');
+  if (!/in this chat/i.test(notice)) missing.push('sameChat');
+  return { pass: missing.length === 0, missing };
+}
 
 /** The command that starts the server: npx for a published package, node for a local folder or .js file. */
 export function startCommand(opts, platform = process.platform) {
@@ -38,7 +149,7 @@ export function startCommand(opts, platform = process.platform) {
 }
 
 export function parseArgs(argv) {
-  const o = { timeout: DEFAULT_TIMEOUT_MS };
+  const o = { timeout: DEFAULT_TIMEOUT_MS, app: 'cad' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -48,6 +159,10 @@ export function parseArgs(argv) {
     if (a === '--package') o.package = next();
     else if (a === '--local') o.local = next();
     else if (a === '--file') o.file = next();
+    else if (a === '--app') {
+      o.app = next();
+      if (!Object.hasOwn(JOBS, o.app)) throw new Error(`--app must be one of ${APPS.join(', ')} (got ${o.app})`);
+    } else if (a === '--require-offer') o.requireOffer = true;
     else if (a === '--out') o.out = next();
     else if (a === '--timeout') o.timeout = Number(next());
     else if (a === '--help' || a === '-h') o.help = true;
@@ -178,7 +293,10 @@ function fileLine(p, redact) {
 
 export async function walk(opts) {
   const cmd = startCommand(opts);
-  if (!opts.file) throw new Error('Give --file <a CAD file to convert>.');
+  const app = opts.app || 'cad';
+  const job = JOBS[app];
+  if (!job) throw new Error(`--app must be one of ${APPS.join(', ')} (got ${app})`);
+  if (!opts.file) throw new Error('Give --file <a file for the app to work on>.');
   const input = path.resolve(opts.file);
   const outDir = path.resolve(opts.out || `agent-walk-${new Date().toISOString().replace(/[:.]/g, '-')}`);
   const filesDir = path.join(outDir, 'files');
@@ -215,29 +333,44 @@ export async function walk(opts) {
   if (tools.includes('get_started') || list.noAnswer) record('get_started', [await call('get_started', {})]);
   else record('get_started (skipped)', [], `Not called: the server does not list get_started, so the app is installed. Tools: ${tools.join(', ')}`);
 
-  // 4. get_license_status
-  record('get_license_status', [await call('get_license_status', {})]);
+  // 4. get_license_status: its buyUrl and listPriceUsd are what the offer check compares with
+  const status = await call('get_license_status', {});
+  record('get_license_status', [status]);
+  const license = licenseFrom(answerText(status));
 
-  // 5-6. convert_cad to STL and to GLB
-  for (const fmt of ['stl', 'glb']) {
-    const output = path.join(filesDir, `${stem}.${fmt}`);
-    record(`convert_cad to ${fmt.toUpperCase()}`, [await call('convert_cad', { input_path: input, output_path: output })], '', [output]);
+  // The file one job call writes: <files>/<name>.<ext>, or <files>/<name>/<stem>.<ext> for a tool that takes a folder.
+  const outputFor = (name, ext) => {
+    if (!job.outDir) return path.join(filesDir, `${name}.${ext}`);
+    fs.mkdirSync(path.join(filesDir, name), { recursive: true });
+    return path.join(filesDir, name, `${stem}.${ext}`);
+  };
+
+  // 5-6. the app's job tool, twice (convert_cad: to STL and to GLB)
+  for (const run of job.first(stem)) {
+    const output = outputFor(run.name, run.ext);
+    record(`${job.tool} to ${run.label}`, [await call(job.tool, job.args(input, output))], '', [output]);
   }
 
-  // 7. convert_cad again until the free allowance is passed, at most 15 times
+  // 7. the job tool again until the free allowance is passed, at most 15 times
   const again = [];
   const againFiles = [];
+  let limitAnswer = null;
   let why = `stopped after ${MAX_ALLOWANCE_CALLS} calls without the allowance being passed`;
   for (let n = 1; n <= MAX_ALLOWANCE_CALLS; n++) {
-    const output = path.join(filesDir, `${stem}-again-${n}.stl`);
-    const r = await call('convert_cad', { input_path: input, output_path: output });
+    const output = outputFor(`${stem}-again-${n}`, job.again);
+    const r = await call(job.tool, job.args(input, output));
     again.push(r);
     againFiles.push(output);
     if (r.noAnswer) { why = `stopped at call ${n}: no answer`; break; }
     if (r.msg.error || (r.msg.result && r.msg.result.isError)) { why = `stopped at call ${n}: the call returned an error`; break; }
-    if (ALLOWANCE_PASSED.test(answerText(r))) { why = `stopped at call ${n}: the answer says the free allowance is passed`; break; }
+    if (ALLOWANCE_PASSED.test(answerText(r))) {
+      why = `stopped at call ${n}: the answer says the free allowance is passed`;
+      limitAnswer = { n, text: answerText(r) };
+      break;
+    }
   }
-  record('convert_cad until the free allowance is passed', again, `${again.length} call(s), ${why}.`, againFiles);
+  record(`${job.tool} until the free allowance is passed`, again, `${again.length} call(s), ${why}.`, againFiles);
+  const offer = checkOffer(limitAnswer ? limitAnswer.text : null, license);
 
   // 8. register_license with an obviously invalid key
   record('register_license with an invalid key', [await call('register_license', { email: INVALID_EMAIL, key: INVALID_KEY })]);
@@ -251,7 +384,22 @@ export async function walk(opts) {
   md.push(`- Start command: \`${redact([cmd.command, ...cmd.args].join(' '))}\``);
   md.push(`- Input file: \`${redact(input)}\``);
   md.push(`- Timeout per request: ${timeout} ms`);
-  md.push(`- Result: ${allAnswered ? 'every step got an answer' : 'at least one step got no answer'}`, '');
+  md.push(`- App: ${app} (job tool ${job.tool})`);
+  md.push(`- Result: ${allAnswered ? 'every step got an answer' : 'at least one step got no answer'}`);
+  md.push(`- Offer check: ${offer.pass ? 'PASS' : `FAIL (missing: ${offer.missing.join(', ')})`}`, '');
+  const PART_WORDS = {
+    got: 'what the person got: the answer names a written output, and a trial word (watermark, Draft quality, cap)',
+    price: `the price: "USD <n>" equals get_license_status listPriceUsd (${license && license.listPriceUsd !== null ? license.listPriceUsd : 'not given'})`,
+    link: `the buy link: get_license_status buyUrl (${license && license.buyUrl ? license.buyUrl : 'not given'}), tagged ${AGENT_TAG}`,
+    register: 'register_license is named',
+    sameChat: '"in this chat"',
+  };
+  md.push('## Offer check', '');
+  md.push(limitAnswer
+    ? `Checked: the answer of step 7, call ${limitAnswer.n} (its trialNotice when the answer is JSON).`
+    : 'No answer said the free allowance is passed, so there was no limit answer to check.', '');
+  for (const part of OFFER_PARTS) md.push(`- ${offer.missing.includes(part) ? 'FAIL' : 'PASS'} ${part}: ${redact(PART_WORDS[part])}`);
+  md.push('');
   steps.forEach((s, i) => {
     md.push(`## Step ${i + 1}. ${s.title}`, '');
     if (s.note) md.push(s.note, '');
@@ -268,7 +416,9 @@ export async function walk(opts) {
 
   const transcript = path.join(outDir, 'transcript.md');
   fs.writeFileSync(transcript, md.join('\n'));
-  return { transcript, allAnswered };
+  const offerFile = path.join(outDir, 'offer-check.json');
+  fs.writeFileSync(offerFile, `${JSON.stringify({ app, pass: offer.pass, missing: offer.missing }, null, 2)}\n`);
+  return { transcript, offerFile, allAnswered, offer };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -281,13 +431,14 @@ if (isMain) {
     process.exit(2);
   }
   if (opts.help) {
-    console.log('Usage: node scripts/agent-walk.mjs (--package name@version | --local <dir|file.js>) --file <cad file> [--out <dir>] [--timeout <ms>]');
+    console.log('Usage: node scripts/agent-walk.mjs (--package name@version | --local <dir|file.js>) --file <input file> [--app cc|vr|aive|cad] [--require-offer] [--out <dir>] [--timeout <ms>]');
     process.exit(0);
   }
   walk(opts).then(
-    ({ transcript, allAnswered }) => {
+    ({ transcript, allAnswered, offer }) => {
       console.log(`Transcript: ${transcript}`);
-      process.exit(allAnswered ? 0 : 1);
+      console.log(`Offer check: ${offer.pass ? 'PASS' : `FAIL (missing: ${offer.missing.join(', ')})`}`);
+      process.exit(allAnswered && (offer.pass || !opts.requireOffer) ? 0 : 1);
     },
     (e) => {
       console.error(e.message);
