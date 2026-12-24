@@ -262,3 +262,95 @@ export function aiveJobCommands({ price, freeExports }) {
     ]),
   ];
 }
+
+/** Plain "A licence is <price>." with exactly one full stop, whether or not the price ends in a URL. */
+const licenceIs = (price) => {
+  const p = String(price).replace(/\.$/, '');
+  return `A licence is ${p}${/https?:\/\/\S+$/.test(p) ? '' : '.'}`;
+};
+const jobCmd = (file, description, hint, lines) => ({
+  file,
+  markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${lines.join('\n')}\n`,
+});
+
+/**
+ * VR only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
+ * get_file_info, estimate_savings, recompress_video, batch_recompress and get_license_status, and says the free
+ * count and the price once, in the words of trial.vr. `price` is priceLine('vr'); `freeCount` is the free files per PC.
+ */
+export function vrJobCommands({ price, freeCount }) {
+  const offer = `Your first ${freeCount} files on this PC are free and unrestricted; later ones are watermarked. A batch uses one free file per video. ${licenceIs(price)}`;
+  return [
+    jobCmd('shrink-for-sharing.md', 'Make this video small enough to send', '<video file> [whatsapp|email]', [
+      'Make $ARGUMENTS small enough to send in a chat app or by email.',
+      '',
+      '1. Call `get_file_info` with `input_path` set to the file, for its size, duration and resolution.',
+      '2. Pick the preset: `email_attachment` (fits under 25 MB, the Gmail limit) when the user said email, otherwise `whatsapp` (fits under 16 MB, for WhatsApp and other chat apps).',
+      '3. Call `estimate_savings` with `input_path` set to the file and that preset, and tell the user the size it will come out at (estimatedOutputSizeFormatted).',
+      '4. Call `recompress_video` with `input_path` set to the file and preset `whatsapp` or preset `email_attachment`. Write next to the source unless the user named another place.',
+      '5. Report the size before (inputSize) and after (outputSize) in MB, and where the new file is (outputPath). If it is still over the limit, say so plainly; do not call it a success.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    jobCmd('free-up-space.md', 'Shrink a folder of videos and show the space saved', '<folder of videos>', [
+      'Shrink the videos in $ARGUMENTS and show how much space comes back. Estimate first; touch nothing until the user agrees.',
+      '',
+      '1. Pick one typical video in the folder (a large one) and call `estimate_savings` with `input_path` set to it and preset `phone_archive`.',
+      '2. Tell the user the estimated reduction (estimatedReductionPercent, with its low-high range) and what that would mean for the whole folder. Ask whether to go ahead.',
+      '3. Run the batch only when the user says yes: call `batch_recompress` with `input_dir` set to the folder, preset `phone_archive` and `output_dir` set to a new `compressed` folder inside it (or the place the user named). The originals are kept.',
+      '4. Report the total space saved: the size of the source videos minus the size of the new files listed in `outputs` (`get_file_info` gives a file size). Say how many videos were done and name any that failed.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    jobCmd('whats-in-this-video.md', 'Show me what is in this video', '<video file>', [
+      'Show the user what $ARGUMENTS is, without changing it.',
+      '',
+      '1. Call `get_file_info` with `input_path` set to the file.',
+      '2. Answer in a few lines: its size, duration, resolution, frame rate, video codec and audio, and whether it is HDR.',
+      '3. Say whether it is worth shrinking: an H.264 or older file, or a high bitrate for its resolution, usually gets much smaller.',
+      '',
+      'This only reads the file, so it does not use a free file.',
+      `If the user then wants a smaller copy, tell them, once and plainly: ${offer}`,
+    ]),
+  ];
+}
+
+/**
+ * CC only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
+ * batch_convert, create_pdf_album, detect_format, get_file_info, convert_image and get_license_status, and says
+ * the free count and the price once, in the words of trial.cc (PDF albums are always marked on the trial).
+ * `price` is priceLine('cc'); `freeCount` is the clean outputs per PC.
+ */
+export function ccJobCommands({ price, freeCount }) {
+  const offer = `Your first ${freeCount} outputs on this PC come out clean; later ones carry a trial watermark. A batch uses one per file. ${licenceIs(price)}`;
+  return [
+    jobCmd('email-size-photos.md', 'Make these photos small enough to email', '<folder or photos> [size per photo, e.g. 500KB]', [
+      'Make the photos in $ARGUMENTS small enough to attach to an email.',
+      '',
+      '1. Call `batch_convert` with `input_dir` set to the folder (or `input_paths` for a list of photos), format `jpg`, resize_width `2000` and max_bytes `"500KB"` unless the user named another size. Set `output_dir` to a new `email` folder next to the photos unless the user named another place. The originals are kept.',
+      '2. Report each new file and its size, the total size of the set, and where the folder is. If budgetMet is false for a photo, say which one is still over the size.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    jobCmd('folder-to-one-pdf.md', 'Turn a folder of photos or scans into one PDF', '<folder of images>', [
+      'Put the images in $ARGUMENTS into one PDF.',
+      '',
+      '1. List the image files in the folder in name order.',
+      '2. Call `create_pdf_album` with `input_paths` set to those files, `photos_per_page` `1` (one image per page, best for scans and documents; use `4` when the user wants a photo album) and `output_path` set to a PDF named after the folder, next to it.',
+      '3. Report where the PDF is, its page count and its size.',
+      '',
+      'Say plainly, before running it on the trial: a PDF album made on the trial is always marked, even while free outputs are left. `get_license_status` shows whether this PC has a licence.',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    jobCmd('open-any-file.md', 'Open a file nothing else opens', '<image file>', [
+      'Find out what $ARGUMENTS is and turn it into a picture the user can open anywhere.',
+      '',
+      '1. Call `detect_format` with `input_path` set to the file, for its real format (whatever its extension says).',
+      '2. Call `get_file_info` with `input_path` set to the file, for its size in pixels, colour depth and camera or page details.',
+      '3. Tell the user in a few lines what the file is, and offer a JPG copy (photos) or a PNG copy (graphics, screenshots, anything with transparency).',
+      '4. Convert only when the user says yes: call `convert_image` with `input_path` set to the file and format `jpg` or format `png`. Write next to the source unless the user named another place, and say where the copy is.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+  ];
+}
