@@ -168,3 +168,47 @@ export function claudeInstall(pluginName) {
   return { marketplaceAdd: `/plugin marketplace add contentasoftware/${repo}`, install: `/plugin install ${pluginName}@${repo}`,
     cliAdd: `claude plugin marketplace add contentasoftware/${repo}`, cliInstall: `claude plugin install ${pluginName}@${repo}` };
 }
+
+/**
+ * CAD only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only tools
+ * the CAD MCP server has had since 1.2.5 and says the free count and the price once, in plain words.
+ * `price` is priceLine('cad'); `freeCount` is the full-quality free conversions per PC (see trial.cad).
+ */
+export function cadJobCommands({ price, freeCount }) {
+  const offer = `Your first ${freeCount} conversions on this PC are free at full quality; after that a licence is ${String(price).replace(/\.$/, '')}.`;
+  const cmd = (file, description, hint, lines) => ({
+    file,
+    markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${lines.join('\n')}\n`,
+  });
+  return [
+    cmd('printable-stl.md', 'Make this STEP printable (STL)', '<STEP/IGES file or folder>', [
+      'Make $ARGUMENTS ready for a 3D printer.',
+      '',
+      '1. For one file, call `convert_cad` with `input_path` set to the file, format `stl`, quality `fine`, up_axis `z` and units `mm`. Write the STL next to the source with `output_dir` unless the user named another place.',
+      '2. For a folder, call `batch_convert_cad` with `input_dir` set to the folder and the same format, quality, up_axis and units.',
+      '3. Tell the user where each STL was written, its triangle count and its file size. If a file failed, say which one and why, in one line.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    cmd('web-ready-glb.md', 'Make this model web-ready (GLB under 1 MB)', '<3D file>', [
+      'Make $ARGUMENTS small enough to show on a web page.',
+      '',
+      '1. Call `convert_cad` with `input_path` set to the file, format `glb`, compress `true`, max_size_mb `1` and up_axis `y`. Write the GLB next to the source with `output_dir` unless the user named another place.',
+      '2. From the result, report withinBudget, outputBytes (as a size in KB or MB), and trianglesBefore and trianglesAfter.',
+      '3. If withinBudget is false, say plainly that the file is still over 1 MB and give its size. Do not call it a success.',
+      '4. Tell the user the compressed GLB opens in three.js, Babylon.js and Blender 3.0 or later.',
+      '',
+      `Then tell the user, once and plainly: ${offer}`,
+    ]),
+    cmd('whats-in-this-file.md', 'Show me what is in this file', '<3D file>', [
+      'Show the user what is in $ARGUMENTS without converting it.',
+      '',
+      '1. Call `get_file_info` with `input_path` set to the file.',
+      '2. Call `render_model` with `input_path` set to the file, views `["iso"]` and an `output_path` PNG next to the source, for one picture of the model.',
+      '3. Answer in a few lines: the parts it contains, its overall size in mm (width x depth x height), its triangle count, and where the picture is.',
+      '',
+      'This does not convert anything, so it does not use up any free conversions.',
+      `If the user then wants a converted copy, tell them, once and plainly: ${offer}`,
+    ]),
+  ];
+}

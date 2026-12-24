@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as texts from '../scripts/texts.mjs';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const price = '$179 to buy once, or subscribe.';
+const freeCount = 10;
+const allowedTools = ['convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status'];
+// Every tool of the CAD MCP server (apps.json); a tool name in a body must be one of these to be detected.
+const cadTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'cad').tools;
+
+const commands = () => texts.cadJobCommands({ price, freeCount });
+const count = (text, needle) => text.split(needle).length - 1;
+const frontmatter = (md) => {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n/);
+  return m ? m[1] : null;
+};
+const body = (md) => md.replace(/^---\n[\s\S]*?\n---\n/, '');
+
+test('cadJobCommands is exported as a function', () => {
+  assert.equal(typeof texts.cadJobCommands, 'function');
+});
+
+test('cadJobCommands returns exactly the three command files', () => {
+  assert.deepEqual(commands().map((c) => c.file).sort(), ['printable-stl.md', 'web-ready-glb.md', 'whats-in-this-file.md']);
+});
+
+test('each command has a frontmatter description and argument-hint', () => {
+  for (const { file, markdown } of commands()) {
+    const fm = frontmatter(markdown);
+    assert.ok(fm, `${file}: no frontmatter`);
+    assert.match(fm, /^description: \S.*$/m, `${file}: no description`);
+    assert.match(fm, /^argument-hint: \S.*$/m, `${file}: no argument-hint`);
+  }
+});
+
+test('bodies name only the five allowed tools', () => {
+  for (const { file, markdown } of commands()) {
+    const named = cadTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
+    assert.ok(named.length > 0, `${file}: names no tool`);
+    for (const t of named) assert.ok(allowedTools.includes(t), `${file}: names ${t}`);
+    // No snake_case word that looks like a tool call but is not a real tool.
+    for (const m of markdown.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
+      assert.ok(allowedTools.includes(m[1]) || !/_(cad|info|model|status|format|formats|bom|license)$/.test(m[1]), `${file}: unknown tool ${m[1]}`);
+    }
+  }
+});
+
+test('web-ready-glb and printable-stl carry the right settings', () => {
+  const byFile = Object.fromEntries(commands().map((c) => [c.file, c.markdown]));
+  const glb = byFile['web-ready-glb.md'];
+  assert.match(glb, /format `?glb`?/);
+  assert.match(glb, /compress `?true`?/);
+  assert.match(glb, /max_size_mb `?1`?\b/);
+  assert.match(glb, /withinBudget/);
+  const stl = byFile['printable-stl.md'];
+  assert.match(stl, /format `?stl`?/);
+  assert.match(stl, /batch_convert_cad/);
+  const info = byFile['whats-in-this-file.md'];
+  assert.match(info, /get_file_info/);
+  assert.match(info, /render_model/);
+  assert.doesNotMatch(info, /\bconvert_cad\b/);
+});
+
+test('each body says the price exactly once and the free count exactly once', () => {
+  for (const { file, markdown } of commands()) {
+    assert.equal(count(body(markdown), price), 1, `${file}: price`);
+    assert.equal(count(body(markdown), String(freeCount)), 1, `${file}: free count`);
+  }
+});
+
+test('no body uses banned words', () => {
+  for (const { file, markdown } of commands()) {
+    for (const w of ['unlock', '30-day', 'RIFE', 'meshopt', 'KTX2', 'gltfpack', 'trial days']) {
+      assert.ok(!markdown.toLowerCase().includes(w.toLowerCase()), `${file}: contains ${w}`);
+    }
+  }
+});
+
+test('build-plugins.mjs writes commands only for the cad plugin', () => {
+  const src = fs.readFileSync(path.join(root, 'scripts', 'build-plugins.mjs'), 'utf8');
+  assert.match(src, /cadJobCommands\(\{ price: priceLine\('cad'\), freeCount: 10 \}\)/);
+  const call = src.indexOf('cadJobCommands({');
+  const guard = src.lastIndexOf("app.key === 'cad'", call);
+  assert.ok(guard > 0 && call - guard < 200, 'cadJobCommands call is not behind an app.key === \'cad\' guard');
+  assert.match(src, /path\.join\(dir, 'commands', file\)/);
+  assert.equal(count(src, 'cadJobCommands('), 1);
+});

@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeCrlf, launchCmd, stubPs1 } from './launchers.mjs';
-import { trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution } from './texts.mjs';
+import { trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution, cadJobCommands } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -108,6 +108,15 @@ for (const app of apps) {
   // writeCrlf and stored as-is: -text, no eol setting, as the scanner asks for .cmd files.
   write(path.join(dir, '.gitattributes'), '* text=auto eol=lf\n*.cmd -text\n');
 
+  // CAD only: three job commands (/printable-stl, /web-ready-glb, /whats-in-this-file) for first results in one step.
+  const jobCommands = app.key === 'cad' ? cadJobCommands({ price: priceLine('cad'), freeCount: 10 }) : [];
+  for (const { file, markdown } of jobCommands) write(path.join(dir, 'commands', file), markdown);
+  const commandsList = jobCommands.length ? `
+## Commands
+
+${jobCommands.map(({ file, markdown }) => `- \`/${p.name}:${file.replace(/\.md$/, '')}\`: ${markdown.match(/^description: (.*)$/m)[1]}.`).join('\n')}
+` : '';
+
   const dev = developer[app.key];
   const sw = telemetrySwitch[app.key];
   const formats = app.key === 'cad' ? `
@@ -137,7 +146,7 @@ ${desktopWindow(appName)}
 - ${priceLine(app.key)}
 - ${trial[app.key]} ${trialTail}
 - ${afterBuyingLine(appName, cli)}
-${formats}
+${formats}${commandsList}
 ## Install
 
 **Claude Code** (Windows): two commands, typed inside Claude Code. This repository is its own one-plugin
@@ -169,7 +178,7 @@ Client-by-client instructions: https://www.npmjs.com/package/${app.package}
 
 - **MCP server** \`${app.serverName}\` with the tools ${app.tools.map((t) => `\`${t}\``).join(', ')}. Each tool
   says whether it only reads files, writes new files, may overwrite files, or uses the internet.
-- **Skill** \`${p.skill}\`: how and when the agent should use those tools and the \`${cli}\` command line.
+- **Skill** \`${p.skill}\`: how and when the agent should use those tools and the \`${cli}\` command line.${jobCommands.length ? `\n- **Commands** in \`commands/\`: ${jobCommands.map(({ file }) => `\`${file}\``).join(', ')}.` : ''}
 
 ## For developers
 
