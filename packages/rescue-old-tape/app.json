@@ -1,0 +1,25 @@
+{
+  "key": "rescue-old-tape",
+  "package": "@contentasoft/rescue-old-tape",
+  "bin": "rescue-old-tape",
+  "serverName": "rescue-old-tape",
+  "product": "AI Video Enhancer Studio",
+  "summary": "restoring old VHS, Hi8 and MiniDV tapes (deinterlace + clean + H.264 MP4) on any Windows PC",
+  "exe": "aivideoenhancer.exe",
+  "installFolder": "AIVideoEnhancerStudio",
+  "overrideEnv": "CONTENTASOFT_AIVE_EXE",
+  "websiteUrl": "https://www.contenta-software.com/aivideoenhancer/",
+  "downloadUrl": "https://www.contenta-software.com/aivideoenhancer/download.php",
+  "privacyUrl": "https://www.contenta-software.com/aivideoenhancer/privacy.php",
+  "networkNote": "",
+  "tools": [
+    "enhance_video",
+    "rescue_old_tape",
+    "get_file_info",
+    "get_status",
+    "list_presets",
+    "list_formats",
+    "get_license_status",
+    "register_license"
+  ]
+}

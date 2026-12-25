@@ -16,6 +16,47 @@ const write = (file, text) => {
   fs.writeFileSync(file, text.replace(/\r\n/g, '\n'));
 };
 
+const toolHighlights = {
+  cad: `
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| \`web_ready_glb\` | One-call STEP/3D to web-ready GLB under a size budget (\`max_mb\`, default \`1\`) — **3D CAD Converter 1.2.6+**. Reports \`withinBudget\`, \`outputBytes\`, \`trianglesBefore\`, and \`trianglesAfter\`. |
+| \`convert_cad\` | Convert one 3D/CAD file with explicit format, quality, up-axis, units, and compression options. |
+| \`batch_convert_cad\` | Convert a whole folder of 3D/CAD files in one call. |
+| \`get_file_info\` / \`get_bom\` / \`render_model\` | Inspect parts, dimensions, triangle count, bill of materials, and preview renders without converting. |
+`,
+  aive: `
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| \`rescue_old_tape\` | Restore captured VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) on **any Windows PC** — **AI Video Enhancer Studio 2026.7.38+**. For a task-named CLI/MCP starter, see \`@contentasoft/rescue-old-tape\`. |
+| \`enhance_video\` | AI upscaling, denoising, stabilizing, and frame-rate conversion. **Note:** an **NVIDIA RTX GPU is still required for AI upscaling**. |
+| \`get_file_info\` / \`get_status\` / \`list_presets\` | Inspect resolution, duration, frame rate, interlacing (\`isInterlaced\`), trial balance, and available presets. |
+`,
+  cc: `
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| \`convert_image\` / \`batch_convert\` | Convert, resize, and apply effects to single images or whole folders across 100+ formats. |
+| \`run_job\` / \`check_image\` / \`detect_format\` | Run repeatable conversion jobs and inspect real file formats and dimensions. |
+| \`create_pdf_album\` / \`create_slideshow\` / \`merge_pdfs\` | Build PDF albums, slideshows, and merged PDFs locally. |
+| \`read_metadata\` / \`write_metadata\` | Read and update image metadata (EXIF/XMP/IPTC). |
+`,
+  vr: `
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| \`recompress_video\` / \`batch_recompress\` | Shrink single videos or whole folders with H.265/AV1 and GPU encoding. |
+| \`estimate_savings\` | Preview expected output size and reduction before running a compression job. |
+| \`get_file_info\` / \`list_presets\` / \`list_formats\` | Inspect codec, resolution, HDR metadata, and available presets/formats. |
+`,
+};
+
 for (const app of apps) {
   const dir = path.join(root, 'packages', app.package.split('/')[1]);
   const { tools, keywords: appKeywords, pluginRepo, ...appRest } = app;
@@ -77,7 +118,7 @@ ${app.appName ? `${app.product} is the MCP server of **${appName}**, a` : `${app
 This package is a small launcher. It finds ${appName} on your PC (\`${app.exe}\`, installed per-user in
 \`%LOCALAPPDATA%\\Programs\\${app.installFolder}\` or on your \`PATH\`) and runs the app's own MCP server
 (\`${app.exe.replace('.exe', '')} serve\`) over stdio. Tools: ${tools.map((t) => `\`${t}\``).join(', ')}.
-
+${toolHighlights[app.key] || ''}
 If the app is not installed yet, the launcher serves a single \`get_started\` tool that gives your agent the
 download link and the install steps instead.
 
@@ -333,3 +374,446 @@ The launcher is MIT-licensed (see LICENSE). ${cadAppName} itself is commercial s
 `);
 
 console.log(`built ${starterPkg}@${version}`);
+
+const aive = apps.find((a) => a.key === 'aive');
+if (!aive) throw new Error('apps.json is missing the aive entry');
+
+const tapeSlug = 'rescue-old-tape';
+const tapePkg = `@contentasoft/${tapeSlug}`;
+const tapeVersion = '1.0.0';
+const tapeDir = path.join(root, 'packages', tapeSlug);
+const aiveAppName = aive.appName || aive.product;
+const aiveCli = aive.exe.replace('.exe', '');
+const tapeLandingUrl = 'https://www.contenta-software.com/aivideoenhancer/landings/vhs-restoration.php?utm_source=npm&utm_medium=cli&utm_campaign=rescue-old-tape';
+const tapeDownloadUrl = withMcpAttribution(aive.downloadUrl, tapeSlug);
+const tapeBuyUrl = attributedBuyUrl('aive', tapeSlug);
+const tapeNpx = `npx -y ${tapePkg}@${tapeVersion}`;
+const tapeKeywords = [
+  'mcp',
+  'mcp-server',
+  'model-context-protocol',
+  'windows',
+  'vhs',
+  'hi8',
+  'minidv',
+  'video8',
+  'deinterlace',
+  'tape',
+  'restoration',
+  'h264',
+  'mp4',
+  'video',
+  'cli',
+];
+
+const tapeIndexJs = `#!/usr/bin/env node
+// @contentasoft/rescue-old-tape — thin Windows CLI/MCP starter for AI Video Enhancer Studio 2026.7.38+.
+// Delegates to aivideoenhancer.exe via safe arg-array spawnSync (shell: false).
+// Zero network calls, zero disk writes, zero dependencies.
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const app = require('./app.json');
+
+const LANDING_URL = ${JSON.stringify(tapeLandingUrl)};
+const DOWNLOAD_URL = ${JSON.stringify(tapeDownloadUrl)};
+const LATEST_PROTOCOL = '2025-11-25';
+const PROTOCOLS = [LATEST_PROTOCOL, '2025-06-18', '2025-03-26', '2024-11-05'];
+const SUBCOMMANDS = new Set(['serve', 'enhance', 'batch', 'info', 'status', 'presets', 'formats', 'register', 'watch']);
+
+function getEnv(env, name) {
+  if (env[name] !== undefined) return env[name];
+  const key = Object.keys(env).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key === undefined ? undefined : env[key];
+}
+
+function expandVars(value, env) {
+  return value.replace(/%([^%;\\\\/]+)%/g, (whole, name) => {
+    const v = getEnv(env, name);
+    return v === undefined ? whole : v;
+  });
+}
+
+function splitWindowsPath(value) {
+  const entries = [];
+  let cur = '';
+  let quoted = false;
+  for (const ch of value) {
+    if (ch === '"') quoted = !quoted;
+    else if (ch === ';' && !quoted) { entries.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  entries.push(cur);
+  return entries.map((e) => e.trim()).filter(Boolean);
+}
+
+function candidatePaths(env, platform) {
+  const out = [];
+  const add = (p) => { if (p && !out.includes(p)) out.push(p); };
+  const override = getEnv(env, app.overrideEnv);
+  if (override) add(override);
+  if (platform !== 'win32') return out;
+
+  const local = getEnv(env, 'LOCALAPPDATA');
+  if (local) add(path.win32.join(local, 'Programs', app.installFolder, app.exe));
+
+  for (const raw of splitWindowsPath(getEnv(env, 'PATH') || '')) {
+    const dir = expandVars(raw, env);
+    if (!path.win32.isAbsolute(dir) || dir.startsWith('\\\\\\\\')) continue;
+    add(path.win32.join(dir, app.exe));
+  }
+
+  for (const name of ['ProgramFiles', 'ProgramW6432', 'ProgramFiles(x86)']) {
+    const pf = getEnv(env, name);
+    if (pf) add(path.win32.join(pf, app.installFolder, app.exe));
+  }
+  return out;
+}
+
+function findCli(env = process.env, platform = process.platform, exists = fs.existsSync) {
+  return candidatePaths(env, platform).find((p) => {
+    try { return exists(p); } catch { return false; }
+  }) || null;
+}
+
+function resolveInvocation(rawArgs = []) {
+  if (rawArgs.length === 0 || rawArgs[0] === '--mcp') {
+    return { mode: 'mcp', args: ['serve'] };
+  }
+  if (rawArgs[0] === '--help' || rawArgs[0] === '-h') {
+    return { mode: 'help', args: [] };
+  }
+  if (SUBCOMMANDS.has(rawArgs[0])) {
+    return { mode: 'cli', args: rawArgs.slice() };
+  }
+  const hasPreset = rawArgs.some((a) => a === '--preset' || a.startsWith('--preset='));
+  const args = hasPreset ? ['enhance', ...rawArgs] : ['enhance', ...rawArgs, '--preset', 'tape_restoration'];
+  return { mode: 'cli', args };
+}
+
+function missingBinaryMessage(platform = process.platform) {
+  if (platform !== 'win32') {
+    return [
+      'AI Video Enhancer Studio runs on Windows 10 and 11 only (rescue_old_tape is not available on this OS).',
+      'More info: ' + LANDING_URL,
+    ].join('\\n');
+  }
+  return [
+    'AI Video Enhancer Studio (aivideoenhancer.exe) is not installed on this computer.',
+    '',
+    'Rescue old VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) with rescue_old_tape on any Windows PC.',
+    'Note: an NVIDIA RTX GPU is still required for AI upscaling.',
+    '',
+    'Install AI Video Enhancer Studio 2026.7.38+:',
+    '- Check winget: winget search "AI Video Enhancer Studio"',
+    '- VHS restoration guide & download: ' + LANDING_URL,
+    '- Direct free trial installer: ' + DOWNLOAD_URL,
+    '',
+    'After installing, reconnect this MCP server or re-run rescue-old-tape.',
+    'After buying, call register_license with your purchase email and key in chat, or run ${aiveCli} register <email> <key>.',
+  ].join('\\n');
+}
+
+function usageMessage() {
+  return [
+    'rescue-old-tape — thin Windows CLI/MCP starter for AI Video Enhancer Studio (rescue_old_tape)',
+    '',
+    'Usage:',
+    '  rescue-old-tape --mcp                     Start the MCP server over stdio (default when run with no args)',
+    '  rescue-old-tape <input-file> [options]    Run tape_restoration via aivideoenhancer enhance',
+    '  rescue-old-tape <subcommand> [args...]    Pass an AIVE CLI subcommand through directly',
+    '  rescue-old-tape --help                    Show this help',
+    '',
+    'VHS/Hi8/MiniDV deinterlace + clean + H.264 MP4 works on any Windows PC.',
+    'Note: an NVIDIA RTX GPU is still required for AI upscaling.',
+    '',
+    'Install AIVE 2026.7.38+: winget search "AI Video Enhancer Studio" or ' + LANDING_URL,
+  ].join('\\n');
+}
+
+function exitCodeFor(result) {
+  if (typeof result?.status === 'number') return result.status;
+  const n = result?.signal && os.constants.signals[result.signal];
+  return n ? 128 + n : 1;
+}
+
+function delegateSync(exe, args, spawnImpl = spawnSync) {
+  const result = spawnImpl(exe, args, { stdio: 'inherit', windowsHide: true, shell: false });
+  if (result?.error) {
+    process.stderr.write('[rescue-old-tape] failed to start ' + exe + ': ' + result.error.message + '\\n');
+    return 1;
+  }
+  return exitCodeFor(result);
+}
+
+function handleRpcLine(line, platform = process.platform, state = { version: null }) {
+  let msg;
+  try {
+    msg = JSON.parse(String(line).replace(/^\\uFEFF/, ''));
+  } catch {
+    return { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } };
+  }
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
+    return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
+  }
+  const hasId = Object.prototype.hasOwnProperty.call(msg, 'id');
+  if (!hasId || msg.id === null && String(msg.method || '').startsWith('notifications/')) return null;
+  const id = msg.id;
+  switch (msg.method) {
+    case 'initialize': {
+      const requested = msg.params && typeof msg.params.protocolVersion === 'string' ? msg.params.protocolVersion : '';
+      state.version = PROTOCOLS.includes(requested) ? requested : LATEST_PROTOCOL;
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          protocolVersion: state.version,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: app.serverName, version: ${JSON.stringify(tapeVersion)} },
+          instructions: 'AI Video Enhancer Studio is not installed on this computer. Call get_started for rescue_old_tape setup steps.',
+        },
+      };
+    }
+    case 'ping':
+      return { jsonrpc: '2.0', id, result: {} };
+    case 'tools/list':
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          tools: [{
+            name: 'get_started',
+            title: 'Set up AI Video Enhancer Studio (rescue_old_tape)',
+            description: 'AI Video Enhancer Studio (2026.7.38+) is not installed yet. Call this tool for winget and download instructions to enable rescue_old_tape.',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { title: 'Set up AI Video Enhancer Studio', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+          }],
+        },
+      };
+    case 'tools/call': {
+      const name = msg.params && msg.params.name;
+      if (name !== 'get_started') {
+        return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown tool: ' + name + '. Call get_started.' } };
+      }
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: { content: [{ type: 'text', text: missingBinaryMessage(platform) }] },
+      };
+    }
+    default:
+      return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + msg.method } };
+  }
+}
+
+function runMcpStub(platform = process.platform) {
+  process.stderr.write('[rescue-old-tape] ' + (platform === 'win32' ? app.exe + ' not found' : 'not Windows (' + platform + ')') + '; serving get_started only\\n');
+  const state = { version: null };
+  let rest = '';
+  process.stdout.on('error', () => process.exit(0));
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    rest += chunk;
+    let idx;
+    while ((idx = rest.indexOf('\\n')) !== -1) {
+      const line = rest.slice(0, idx);
+      rest = rest.slice(idx + 1);
+      if (!line.trim()) continue;
+      const reply = handleRpcLine(line, platform, state);
+      if (reply) process.stdout.write(JSON.stringify(reply) + '\\n');
+    }
+  });
+  process.stdin.on('end', () => {
+    if (rest.trim()) {
+      const reply = handleRpcLine(rest, platform, state);
+      if (reply) process.stdout.write(JSON.stringify(reply) + '\\n');
+    }
+  });
+}
+
+function main(argv = process.argv.slice(2)) {
+  const invocation = resolveInvocation(argv);
+  if (invocation.mode === 'help') {
+    process.stdout.write(usageMessage() + '\\n');
+    return 0;
+  }
+  const exe = findCli();
+  if (!exe) {
+    if (invocation.mode === 'mcp') {
+      runMcpStub(process.platform);
+      return null;
+    }
+    process.stderr.write(missingBinaryMessage(process.platform) + '\\n');
+    return 1;
+  }
+  return delegateSync(exe, invocation.args);
+}
+
+if (require.main === module) {
+  const code = main();
+  if (code !== null) process.exit(code);
+}
+
+module.exports = {
+  candidatePaths,
+  findCli,
+  resolveInvocation,
+  missingBinaryMessage,
+  usageMessage,
+  delegateSync,
+  handleRpcLine,
+  main,
+};
+`;
+
+write(path.join(tapeDir, 'index.js'), tapeIndexJs);
+write(path.join(tapeDir, 'LICENSE'), license);
+write(path.join(tapeDir, 'app.json'), JSON.stringify({
+  key: tapeSlug,
+  package: tapePkg,
+  bin: tapeSlug,
+  serverName: tapeSlug,
+  product: aive.product,
+  summary: 'restoring old VHS, Hi8 and MiniDV tapes (deinterlace + clean + H.264 MP4) on any Windows PC',
+  exe: aive.exe,
+  installFolder: aive.installFolder,
+  overrideEnv: aive.overrideEnv,
+  websiteUrl: aive.websiteUrl,
+  downloadUrl: aive.downloadUrl,
+  privacyUrl: aive.privacyUrl,
+  networkNote: aive.networkNote,
+  tools: aive.tools,
+}, null, 2) + '\n');
+
+write(path.join(tapeDir, 'package.json'), JSON.stringify({
+  name: tapePkg,
+  version: tapeVersion,
+  description: `Windows 10/11 CLI and MCP starter for rescue_old_tape (VHS, Hi8, MiniDV deinterlace + clean + H.264 MP4) using ${aive.product}`,
+  mcpName: `com.contenta-software/${tapeSlug}`,
+  bin: { [tapeSlug]: 'index.js' },
+  files: ['index.js', 'app.json', 'server.json', 'README.md', 'LICENSE'],
+  engines: { node: '>=18' },
+  // A scoped package is private unless published with --access public; make "npm publish" do the right thing.
+  publishConfig: { access: 'public' },
+  license: 'MIT',
+  author: 'ContentaSoft AB',
+  homepage: aive.websiteUrl,
+  repository: { type: 'git', url: `git+${repoUrl}.git`, directory: `packages/${tapeSlug}` },
+  keywords: tapeKeywords,
+}, null, 2) + '\n');
+
+write(path.join(tapeDir, 'server.json'), JSON.stringify({
+  $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+  name: `com.contenta-software/${tapeSlug}`,
+  title: `Rescue Old Tape (${aive.product})`,
+  description: 'Restore old VHS, Hi8 and MiniDV tapes (deinterlace + clean + H.264 MP4) on any Windows PC via AIVE 2026.7.38+',
+  version: tapeVersion,
+  websiteUrl: aive.websiteUrl,
+  repository: { url: repoUrl, source: 'github', subfolder: `packages/${tapeSlug}` },
+  packages: [{
+    registryType: 'npm',
+    identifier: tapePkg,
+    version: tapeVersion,
+    transport: { type: 'stdio' },
+  }],
+}, null, 2) + '\n');
+
+write(path.join(tapeDir, 'README.md'), `# Rescue Old Tape — CLI & MCP starter
+
+Restore captured **VHS, Hi8, and MiniDV** tapes (deinterlace + clean + H.264 MP4) from the command line or an AI
+agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) on **any Windows PC**.
+
+**Windows 10/11 only (no Linux/Mac).** This starter delegates to **${aive.product} 2026.7.38+**.
+**Note:** an **NVIDIA RTX GPU is still required for AI upscaling** (\`enhance_video\`); tape rescue
+(\`rescue_old_tape\`: deinterlace + clean + H.264 MP4) runs on any Windows PC.
+
+- VHS restoration guide & download: ${tapeLandingUrl}
+- Direct free trial installer: ${tapeDownloadUrl}
+- Check winget: \`winget search "AI Video Enhancer Studio"\`
+
+## Usage
+
+### MCP mode (\`--mcp\`, or no arguments)
+
+Delegates via safe arg-array spawn (\`shell: false\`) to \`${aiveCli} serve\` over stdio, exposing
+\`rescue_old_tape\` and the rest of ${aive.product}'s MCP tools: ${aive.tools.map((t) => `\`${t}\``).join(', ')}.
+
+If ${aive.product} is not installed yet (or on Linux/macOS), the launcher serves a single \`get_started\` tool
+with \`winget\` guidance and the VHS restoration download link.
+
+### CLI mode
+
+\`\`\`
+npx -y ${tapePkg}@${tapeVersion} "C:\\Tapes\\birthday.avi"
+npx -y ${tapePkg}@${tapeVersion} status
+\`\`\`
+
+When given a file path without a subcommand, this starter calls \`${aiveCli} enhance <file> --preset tape_restoration\`
+as an explicit argument array (no shell concatenation). Known subcommands (\`serve\`, \`enhance\`, \`batch\`,
+\`info\`, \`status\`, \`presets\`, \`formats\`, \`register\`, \`watch\`) pass through directly.
+
+If ${aiveAppName} is not installed yet, CLI mode prints clean \`winget\` guidance and the link to
+${tapeLandingUrl} and exits non-zero.
+
+## Add it to your MCP client (Windows 10/11)
+
+Claude Code (Windows):
+
+\`\`\`
+claude mcp add ${tapeSlug} -- cmd /c ${tapeNpx} --mcp
+\`\`\`
+
+Claude Desktop, Cursor and other clients that use \`mcpServers\` (JSON):
+
+\`\`\`json
+{
+  "mcpServers": {
+    "${tapeSlug}": { "command": "cmd", "args": ["/c", "npx", "-y", "${tapePkg}@${tapeVersion}", "--mcp"] }
+  }
+}
+\`\`\`
+
+VS Code (\`.vscode/mcp.json\`, note the \`servers\` key):
+
+\`\`\`json
+{
+  "servers": {
+    "${tapeSlug}": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "${tapePkg}@${tapeVersion}", "--mcp"] }
+  }
+}
+\`\`\`
+
+Codex (\`codex mcp add ${tapeSlug} -- cmd /c ${tapeNpx} --mcp\`, or \`~/.codex/config.toml\`):
+
+\`\`\`toml
+[mcp_servers.${tapeSlug}]
+command = "cmd"
+args = ["/c", "npx", "-y", "${tapePkg}@${tapeVersion}", "--mcp"]
+startup_timeout_sec = 60
+tool_timeout_sec = 3600
+\`\`\`
+
+For the full AIVE MCP package, see \`@contentasoft/ai-video-enhancer-mcp\`.
+Full CLI and MCP reference: ${reference.aive.mcp} (MCP tools and their parameters) and
+${reference.aive.cli} (the command line).
+
+## What runs and what is sent
+
+- The starter itself sends nothing over the network and writes nothing to disk. It finds \`${aive.exe}\`
+  (\`${aive.overrideEnv}\`, \`%LOCALAPPDATA%\\Programs\\${aive.installFolder}\`, \`PATH\`, or Program Files) and
+  runs it with an explicit argument array (\`shell: false\`).
+- ${trial.aive} ${trialTail}
+- Buy once or subscribe: ${tapeBuyUrl}
+- ${afterBuyingLine(aiveAppName, aiveCli)}
+- Privacy policy: ${aive.privacyUrl}
+
+## License
+
+The launcher is MIT-licensed (see LICENSE). ${aiveAppName} itself is commercial software by ContentaSoft AB.
+`);
+
+console.log(`built ${tapePkg}@${tapeVersion}`);

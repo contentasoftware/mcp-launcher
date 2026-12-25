@@ -13,6 +13,15 @@ This package is a small launcher. It finds Contenta Converter on your PC (`conte
 `%LOCALAPPDATA%\Programs\ContentaConverter` or on your `PATH`) and runs the app's own MCP server
 (`contenta serve`) over stdio. Tools: `convert_image`, `batch_convert`, `run_job`, `check_image`, `ai_transform`, `create_pdf_album`, `create_slideshow`, `merge_pdfs`, `detect_format`, `get_file_info`, `list_formats`, `list_effects`, `read_metadata`, `write_metadata`, `get_license_status`, `register_license`.
 
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| `convert_image` / `batch_convert` | Convert, resize, and apply effects to single images or whole folders across 100+ formats. |
+| `run_job` / `check_image` / `detect_format` | Run repeatable conversion jobs and inspect real file formats and dimensions. |
+| `create_pdf_album` / `create_slideshow` / `merge_pdfs` | Build PDF albums, slideshows, and merged PDFs locally. |
+| `read_metadata` / `write_metadata` | Read and update image metadata (EXIF/XMP/IPTC). |
+
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
 
@@ -24,7 +33,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/contenta-converter/cli.
 Claude Code (Windows):
 
 ```
-claude mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.12
+claude mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.13
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -32,7 +41,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "contenta-photo-converter": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.12"] }
+    "contenta-photo-converter": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.13"] }
   }
 }
 ```
@@ -42,17 +51,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "contenta-photo-converter": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.12"] }
+    "contenta-photo-converter": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.13"] }
   }
 }
 ```
 
-Codex (`codex mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.12`, or `~/.codex/config.toml`):
+Codex (`codex mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.13`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.contenta-photo-converter]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.12"]
+args = ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.13"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

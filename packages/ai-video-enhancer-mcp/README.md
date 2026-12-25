@@ -13,6 +13,14 @@ This package is a small launcher. It finds AI Video Enhancer Studio on your PC (
 `%LOCALAPPDATA%\Programs\AIVideoEnhancerStudio` or on your `PATH`) and runs the app's own MCP server
 (`aivideoenhancer serve`) over stdio. Tools: `enhance_video`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
 
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| `rescue_old_tape` | Restore captured VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) on **any Windows PC** — **AI Video Enhancer Studio 2026.7.38+**. For a task-named CLI/MCP starter, see `@contentasoft/rescue-old-tape`. |
+| `enhance_video` | AI upscaling, denoising, stabilizing, and frame-rate conversion. **Note:** an **NVIDIA RTX GPU is still required for AI upscaling**. |
+| `get_file_info` / `get_status` / `list_presets` | Inspect resolution, duration, frame rate, interlacing (`isInterlaced`), trial balance, and available presets. |
+
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
 
@@ -24,7 +32,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/ai-video-enhancer/cli.m
 Claude Code (Windows):
 
 ```
-claude mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.12
+claude mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.13
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -32,7 +40,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "ai-video-enhancer": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.12"] }
+    "ai-video-enhancer": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.13"] }
   }
 }
 ```
@@ -42,17 +50,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "ai-video-enhancer": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.12"] }
+    "ai-video-enhancer": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.13"] }
   }
 }
 ```
 
-Codex (`codex mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.12`, or `~/.codex/config.toml`):
+Codex (`codex mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.13`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.ai-video-enhancer]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.12"]
+args = ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.13"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

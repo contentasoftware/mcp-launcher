@@ -1,0 +1,47 @@
+{
+  "name": "@contentasoft/rescue-old-tape",
+  "version": "1.0.0",
+  "description": "Windows 10/11 CLI and MCP starter for rescue_old_tape (VHS, Hi8, MiniDV deinterlace + clean + H.264 MP4) using AI Video Enhancer Studio",
+  "mcpName": "com.contenta-software/rescue-old-tape",
+  "bin": {
+    "rescue-old-tape": "index.js"
+  },
+  "files": [
+    "index.js",
+    "app.json",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "author": "ContentaSoft AB",
+  "homepage": "https://www.contenta-software.com/aivideoenhancer/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/contentasoftware/mcp-launcher.git",
+    "directory": "packages/rescue-old-tape"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "windows",
+    "vhs",
+    "hi8",
+    "minidv",
+    "video8",
+    "deinterlace",
+    "tape",
+    "restoration",
+    "h264",
+    "mp4",
+    "video",
+    "cli"
+  ]
+}

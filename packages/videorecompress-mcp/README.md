@@ -13,6 +13,14 @@ This package is a small launcher. It finds VideoRecompress Studio on your PC (`v
 `%LOCALAPPDATA%\Programs\VideoRecompressStudio` or on your `PATH`) and runs the app's own MCP server
 (`videorecompress serve`) over stdio. Tools: `recompress_video`, `batch_recompress`, `get_file_info`, `estimate_savings`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
 
+### Key tools
+
+| Tool | What it does |
+| --- | --- |
+| `recompress_video` / `batch_recompress` | Shrink single videos or whole folders with H.265/AV1 and GPU encoding. |
+| `estimate_savings` | Preview expected output size and reduction before running a compression job. |
+| `get_file_info` / `list_presets` / `list_formats` | Inspect codec, resolution, HDR metadata, and available presets/formats. |
+
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
 
@@ -24,7 +32,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/videorecompress/cli.md 
 Claude Code (Windows):
 
 ```
-claude mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.12
+claude mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.13
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -32,7 +40,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "videorecompress-studio": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.12"] }
+    "videorecompress-studio": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.13"] }
   }
 }
 ```
@@ -42,17 +50,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "videorecompress-studio": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.12"] }
+    "videorecompress-studio": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.13"] }
   }
 }
 ```
 
-Codex (`codex mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.12`, or `~/.codex/config.toml`):
+Codex (`codex mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.13`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.videorecompress-studio]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.12"]
+args = ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.13"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

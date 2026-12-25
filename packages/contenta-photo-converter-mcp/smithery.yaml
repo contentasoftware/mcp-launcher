@@ -5,4 +5,4 @@ startCommand:
     type: object
     properties: {}
   commandFunction: |-
-    (config) => ({ command: 'npx', args: ['-y', '@contentasoft/contenta-photo-converter-mcp@1.0.12'] })
+    (config) => ({ command: 'npx', args: ['-y', '@contentasoft/contenta-photo-converter-mcp@1.0.13'] })
