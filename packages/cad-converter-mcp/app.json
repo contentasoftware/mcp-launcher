@@ -16,6 +16,7 @@
   "networkNote": "",
   "tools": [
     "convert_cad",
+    "web_ready_glb",
     "detect_format",
     "get_file_info",
     "list_formats",

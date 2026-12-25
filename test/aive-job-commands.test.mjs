@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Same shape as priceLine('aive'): "$129 to buy once, or subscribe. Prices: <url>".
 const price = `$129 to buy once, or subscribe. Prices: ${texts.attributedBuyUrl('aive', 'plugin')}`;
 const freeExports = 5;
-const allowedTools = ['enhance_video', 'get_file_info', 'list_presets', 'get_license_status'];
+const allowedTools = ['rescue_old_tape', 'enhance_video', 'get_file_info', 'list_presets', 'get_license_status'];
 // Every tool of the AIVE MCP server (apps.json); a tool name in a body must be one of these to be detected.
 const aiveTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'aive').tools;
 
@@ -40,13 +40,13 @@ test('each command has a frontmatter description and argument-hint', () => {
   }
 });
 
-test('bodies name only the four allowed tools', () => {
+test('bodies name only the five allowed tools', () => {
   for (const { file, markdown } of commands()) {
     const named = aiveTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
     assert.ok(named.length > 0, `${file}: names no tool`);
     for (const t of named) assert.ok(allowedTools.includes(t), `${file}: names ${t}`);
     for (const m of markdown.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
-      assert.ok(allowedTools.includes(m[1]) || !/^(get|list|enhance|register|batch|extract|remix)_/.test(m[1]), `${file}: unknown tool ${m[1]}`);
+      assert.ok(allowedTools.includes(m[1]) || !/^(get|list|enhance|register|batch|extract|remix|rescue)_/.test(m[1]), `${file}: unknown tool ${m[1]}`);
     }
   }
 });
@@ -61,12 +61,22 @@ test('rescue-old-tape runs a free tape_restoration clip with a before/after', ()
   assert.match(md, /clipPath/);
   assert.match(md, /comparePaths/);
   assert.match(md, /does not use (up )?(a|any) free export/i);
+  // One-call tool first; enhance_video only as the fallback for an app without rescue_old_tape.
+  assert.match(md, /\brescue_old_tape\b/);
+  assert.ok(md.search(/\brescue_old_tape\b/) < md.search(/\benhance_video\b/), 'rescue_old_tape must come before enhance_video');
+  assert.ok(md.search(/\bget_file_info\b/) < md.search(/\brescue_old_tape\b/), 'get_file_info stays step 1');
+  const fallback = md.slice(md.search(/\benhance_video\b/));
+  assert.ok(/not in (this server's|the) tool list/.test(md) && md.search(/not in (this server's|the) tool list/) < md.search(/\benhance_video\b/), 'the fallback is conditional on the tool list');
+  assert.match(fallback, /preset `?tape_restoration`?/);
+  assert.match(fallback, /\bclip\b/);
+  assert.match(fallback, /compare `?true`?/);
 });
 
 test('steady-shaky-video runs a stabilize medium clip with a before/after', () => {
   const md = byFile()['steady-shaky-video.md'];
   assert.match(md, /enhance_video/);
   assert.match(md, /stabilize `?medium`?/);
+  assert.doesNotMatch(md, /\brescue_old_tape\b/);
   assert.match(md, /\bclip\b/);
   assert.match(md, /compare `?true`?/);
   assert.match(md, /does not use (up )?(a|any) free export/i);
@@ -76,6 +86,7 @@ test('whats-in-this-video only reads the file and picks a preset', () => {
   const md = byFile()['whats-in-this-video.md'];
   assert.match(md, /get_file_info/);
   assert.doesNotMatch(md, /\benhance_video\b/);
+  assert.doesNotMatch(md, /\brescue_old_tape\b/);
   assert.match(md, /isInterlaced/);
   assert.match(md, /576/);
   assert.match(md, /tape_restoration/);

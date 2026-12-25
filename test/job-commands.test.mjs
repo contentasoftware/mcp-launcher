@@ -8,7 +8,7 @@ import * as texts from '../scripts/texts.mjs';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const price = '$179 to buy once, or subscribe.';
 const freeCount = 10;
-const allowedTools = ['convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status'];
+const allowedTools = ['web_ready_glb', 'convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status'];
 // Every tool of the CAD MCP server (apps.json); a tool name in a body must be one of these to be detected.
 const cadTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'cad').tools;
 
@@ -37,7 +37,7 @@ test('each command has a frontmatter description and argument-hint', () => {
   }
 });
 
-test('bodies name only the five allowed tools', () => {
+test('bodies name only the six allowed tools', () => {
   for (const { file, markdown } of commands()) {
     const named = cadTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
     assert.ok(named.length > 0, `${file}: names no tool`);
@@ -56,9 +56,20 @@ test('web-ready-glb and printable-stl carry the right settings', () => {
   assert.match(glb, /compress `?true`?/);
   assert.match(glb, /max_size_mb `?1`?\b/);
   assert.match(glb, /withinBudget/);
+  // One-call tool first; convert_cad only as the fallback for an app without web_ready_glb.
+  assert.match(glb, /\bweb_ready_glb\b/);
+  assert.match(glb, /max_mb `?1`?\b/);
+  assert.ok(glb.search(/\bweb_ready_glb\b/) < glb.search(/\bconvert_cad\b/), 'web_ready_glb must come before convert_cad');
+  const fallback = glb.slice(glb.search(/\bconvert_cad\b/));
+  assert.ok(/not in (this server's|the) tool list/.test(glb) && glb.search(/not in (this server's|the) tool list/) < glb.search(/\bconvert_cad\b/), 'the fallback is conditional on the tool list');
+  assert.match(fallback, /format `?glb`?/);
+  assert.match(fallback, /compress `?true`?/);
+  assert.match(fallback, /max_size_mb `?1`?\b/);
+  assert.match(fallback, /up_axis `?y`?/);
   const stl = byFile['printable-stl.md'];
   assert.match(stl, /format `?stl`?/);
   assert.match(stl, /batch_convert_cad/);
+  assert.doesNotMatch(stl, /\bweb_ready_glb\b/);
   const info = byFile['whats-in-this-file.md'];
   assert.match(info, /get_file_info/);
   assert.match(info, /render_model/);

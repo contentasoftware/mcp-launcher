@@ -171,7 +171,8 @@ export function claudeInstall(pluginName) {
 
 /**
  * CAD only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only tools
- * the CAD MCP server has had since 1.2.5 and says the free count and the price once, in plain words.
+ * the CAD MCP server has had since 1.2.5, plus web_ready_glb (one call, 2026-12-25) with a convert_cad fallback for
+ * an app without it, and says the free count and the price once, in plain words.
  * `price` is priceLine('cad'); `freeCount` is the full-quality free conversions per PC (see trial.cad).
  */
 export function cadJobCommands({ price, freeCount }) {
@@ -193,7 +194,7 @@ export function cadJobCommands({ price, freeCount }) {
     cmd('web-ready-glb.md', 'Make this model web-ready (GLB under 1 MB)', '<3D file>', [
       'Make $ARGUMENTS small enough to show on a web page.',
       '',
-      '1. Call `convert_cad` with `input_path` set to the file, format `glb`, compress `true`, max_size_mb `1` and up_axis `y`. Write the GLB next to the source with `output_dir` unless the user named another place.',
+      '1. Call `web_ready_glb` with `input_path` set to the file and max_mb `1`. Write the GLB next to the source with `output_dir` unless the user named another place. If `web_ready_glb` is not in this server\'s tool list (an older app), call `convert_cad` instead with `input_path` set to the file, format `glb`, compress `true`, max_size_mb `1`, up_axis `y` and the same `output_dir`.',
       '2. From the result, report withinBudget, outputBytes (as a size in KB or MB), and trianglesBefore and trianglesAfter.',
       '3. If withinBudget is false, say plainly that the file is still over 1 MB and give its size. Do not call it a success.',
       '4. Tell the user the compressed GLB opens in three.js, Babylon.js and Blender 3.0 or later.',
@@ -215,7 +216,8 @@ export function cadJobCommands({ price, freeCount }) {
 
 /**
  * AIVE only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
- * enhance_video, get_file_info, list_presets and get_license_status, and says the free-export count and the price
+ * rescue_old_tape (one call, 2026-12-25, with an enhance_video fallback for an app without it), enhance_video,
+ * get_file_info, list_presets and get_license_status, and says the free-export count and the price
  * once. The first result is a free 10-second clip with a before/after video (a clip uses no free export; see
  * trial.aive). `price` is priceLine('aive'); `freeExports` is the clean full exports per PC.
  */
@@ -232,7 +234,7 @@ export function aiveJobCommands({ price, freeExports }) {
       'Restore $ARGUMENTS, a video captured from an old tape. Show a free sample before touching the whole tape.',
       '',
       '1. Call `get_file_info` with `input_path` set to the file, for its duration, resolution and isInterlaced.',
-      `2. Call \`enhance_video\` with \`input_path\` set to the file, preset \`tape_restoration\`, ${clipStart}, and compare \`true\`. Write next to the source unless the user named another place.`,
+      `2. Call \`rescue_old_tape\` with \`input_path\` set to the file. Write next to the source with \`output_dir\` unless the user named another place. If \`rescue_old_tape\` is not in this server's tool list (an older app), call \`enhance_video\` instead with \`input_path\` set to the file, preset \`tape_restoration\`, ${clipStart}, and compare \`true\`.`,
       '3. Tell the user where the restored clip is (clipPath) and where the before/after video is (comparePaths), and ask them to watch the before/after.',
       '4. Say plainly that this 10-second clip is free: it does not use a free export. Clips from one video can cover up to 30 seconds a day.',
       '5. Offer the whole tape as a second step: the same `enhance_video` call without `clip`, which uses one full export. Run it only when the user says yes. `get_license_status` shows how many full exports are left.',
