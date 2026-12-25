@@ -149,7 +149,7 @@ export const localWork = {
     'One tool uses the internet: `ai_transform` sends the image to Google Gemini on your own Gemini API key. The skill tells the agent to ask you first.',
   ],
   vr: ['Videos are compressed on this PC. They are not uploaded, and compressing needs no internet connection.'],
-  aive: ['Videos are enhanced on this PC, on its own GPU.'],
+  aive: ['Videos are enhanced locally on this PC (stabilize, denoise, deinterlace, tape restoration and standard upscaling run on any Windows PC; AI upscaling uses an NVIDIA RTX GPU).'],
   cad: ['Files are converted on this PC. They are not uploaded, and converting needs no internet connection.'],
 };
 
@@ -171,8 +171,8 @@ export function claudeInstall(pluginName) {
 
 /**
  * CAD only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only tools
- * the CAD MCP server has had since 1.2.5, plus web_ready_glb (one call, 2026-12-25) with a convert_cad fallback for
- * an app without it, and says the free count and the price once, in plain words.
+ * the CAD MCP server has had since 1.2.5, plus web_ready_glb and print_ready_stl (one call, 2026-12-25) with
+ * convert_cad fallbacks for an app without them, and says the free count and the price once, in plain words.
  * `price` is priceLine('cad'); `freeCount` is the full-quality free conversions per PC (see trial.cad).
  */
 export function cadJobCommands({ price, freeCount }) {
@@ -185,8 +185,8 @@ export function cadJobCommands({ price, freeCount }) {
     cmd('printable-stl.md', 'Make this STEP printable (STL)', '<STEP/IGES file or folder>', [
       'Make $ARGUMENTS ready for a 3D printer.',
       '',
-      '1. For one file, call `convert_cad` with `input_path` set to the file, format `stl`, quality `fine`, up_axis `z` and units `mm`. Write the STL next to the source with `output_dir` unless the user named another place.',
-      '2. For a folder, call `batch_convert_cad` with `input_dir` set to the folder and the same format, quality, up_axis and units.',
+      '1. For one file, call `print_ready_stl` with `input_path` set to the file and optional `printer` (`fdm` or `resin`, default `fdm`). Write the STL next to the source (or pass `output_path` if the user named another place). If `print_ready_stl` is not in this server\'s tool list (an older app), call `convert_cad` instead with `input_path` set to the file, format `stl`, quality `fine`, up_axis `z`, units `mm` and `output_dir` next to the source (unless the user named another place).',
+      '2. For a folder, call `batch_convert_cad` with `input_dir` set to the folder and format `stl`, quality `fine`, up_axis `z` and units `mm`.',
       '3. Tell the user where each STL was written, its triangle count and its file size. If a file failed, say which one and why, in one line.',
       '',
       `Then tell the user, once and plainly: ${offer}`,
@@ -216,8 +216,8 @@ export function cadJobCommands({ price, freeCount }) {
 
 /**
  * AIVE only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
- * rescue_old_tape (one call, 2026-12-25, with an enhance_video fallback for an app without it), enhance_video,
- * get_file_info, list_presets and get_license_status, and says the free-export count and the price
+ * rescue_old_tape and try_video_fix (one call, 2026-12-25, each with an enhance_video fallback for an app without
+ * it), enhance_video, get_file_info, list_presets and get_license_status, and says the free-export count and the price
  * once. The first result is a free 10-second clip with a before/after video (a clip uses no free export; see
  * trial.aive). `price` is priceLine('aive'); `freeExports` is the clean full exports per PC.
  */
@@ -245,7 +245,7 @@ export function aiveJobCommands({ price, freeExports }) {
       'Steady $ARGUMENTS. Show a free sample before touching the whole video.',
       '',
       '1. Call `get_file_info` with `input_path` set to the file, for its duration and resolution.',
-      `2. Call \`enhance_video\` with \`input_path\` set to the file, stabilize \`medium\`, ${clipStart}, and compare \`true\`. Write next to the source unless the user named another place.`,
+      `2. Call \`try_video_fix\` with \`input_path\` set to the file and \`problem\` \`shaky\`. Write next to the source with \`output_dir\` unless the user named another place. If \`try_video_fix\` is not in this server's tool list (an older app), call \`enhance_video\` instead with \`input_path\` set to the file, stabilize \`medium\`, ${clipStart}, and compare \`true\`.`,
       '3. Tell the user where the steadied clip is (clipPath) and where the before/after video is (comparePaths). Mention that steadying zooms in a little to hide the moving edge of the picture.',
       '4. Say plainly that this 10-second clip is free: it does not use a free export.',
       '5. Offer the whole video as a second step: the same `enhance_video` call without `clip`, which uses one full export. If the clip still shakes, offer stabilize `strong` instead. Run it only when the user says yes.',

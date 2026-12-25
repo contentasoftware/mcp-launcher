@@ -84,8 +84,8 @@
       "registryName": "com.contenta-software/ai-video-enhancer",
       "serverName": "ai-video-enhancer",
       "product": "AI Video Enhancer Studio",
-      "summary": "upscaling, stabilizing, denoising and frame-rate conversion of videos on an NVIDIA RTX GPU",
-      "registryDescription": "Upscale, stabilize, denoise and raise the frame rate of videos locally on your NVIDIA GPU",
+      "summary": "stabilizing, denoising, old-tape restoration, upscaling and frame-rate conversion of videos on any Windows PC (NVIDIA RTX for AI upscaling)",
+      "registryDescription": "Restore old tapes, stabilize, denoise and upscale videos locally on any Windows PC (NVIDIA RTX for AI upscaling)",
       "keywords": [
         "mcp",
         "mcp-server",
@@ -109,7 +109,7 @@
       "websiteUrl": "https://www.contenta-software.com/aivideoenhancer/",
       "downloadUrl": "https://www.contenta-software.com/aivideoenhancer/download.php",
       "privacyUrl": "https://www.contenta-software.com/aivideoenhancer/privacy.php",
-      "tools": ["enhance_video", "rescue_old_tape", "get_file_info", "get_status", "list_presets", "list_formats", "get_license_status", "register_license"],
+      "tools": ["enhance_video", "rescue_old_tape", "try_video_fix", "get_file_info", "get_status", "list_presets", "list_formats", "get_license_status", "register_license"],
       "networkNote": ""
     },
     {
@@ -148,7 +148,7 @@
       "websiteUrl": "https://www.contenta-software.com/3dcadconverter/",
       "downloadUrl": "https://www.contenta-software.com/3dcadconverter/download.php",
       "privacyUrl": "https://www.contenta-software.com/3dcadconverter/privacy.php",
-      "tools": ["convert_cad", "web_ready_glb", "detect_format", "get_file_info", "list_formats", "get_license_status", "batch_convert_cad", "get_bom", "render_model", "bake_environment", "bake_impostor", "bake_pbr", "bake_ao", "register_license"],
+      "tools": ["convert_cad", "web_ready_glb", "print_ready_stl", "detect_format", "get_file_info", "list_formats", "get_license_status", "batch_convert_cad", "get_bom", "render_model", "bake_environment", "bake_impostor", "bake_pbr", "bake_ao", "register_license"],
       "networkNote": ""
     }
   ]

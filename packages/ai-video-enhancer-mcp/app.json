@@ -5,8 +5,8 @@
   "registryName": "com.contenta-software/ai-video-enhancer",
   "serverName": "ai-video-enhancer",
   "product": "AI Video Enhancer Studio",
-  "summary": "upscaling, stabilizing, denoising and frame-rate conversion of videos on an NVIDIA RTX GPU",
-  "registryDescription": "Upscale, stabilize, denoise and raise the frame rate of videos locally on your NVIDIA GPU",
+  "summary": "stabilizing, denoising, old-tape restoration, upscaling and frame-rate conversion of videos on any Windows PC (NVIDIA RTX for AI upscaling)",
+  "registryDescription": "Restore old tapes, stabilize, denoise and upscale videos locally on any Windows PC (NVIDIA RTX for AI upscaling)",
   "exe": "aivideoenhancer.exe",
   "installFolder": "AIVideoEnhancerStudio",
   "overrideEnv": "CONTENTASOFT_AIVE_EXE",
@@ -17,6 +17,7 @@
   "tools": [
     "enhance_video",
     "rescue_old_tape",
+    "try_video_fix",
     "get_file_info",
     "get_status",
     "list_presets",

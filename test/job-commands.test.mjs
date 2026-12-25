@@ -8,7 +8,7 @@ import * as texts from '../scripts/texts.mjs';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const price = '$179 to buy once, or subscribe.';
 const freeCount = 10;
-const allowedTools = ['web_ready_glb', 'convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status'];
+const allowedTools = ['web_ready_glb', 'print_ready_stl', 'convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status'];
 // Every tool of the CAD MCP server (apps.json); a tool name in a body must be one of these to be detected.
 const cadTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'cad').tools;
 
@@ -37,7 +37,8 @@ test('each command has a frontmatter description and argument-hint', () => {
   }
 });
 
-test('bodies name only the six allowed tools', () => {
+test('bodies name only the seven allowed tools', () => {
+  assert.ok(cadTools.includes('print_ready_stl'), 'apps.json cad.tools must include print_ready_stl');
   for (const { file, markdown } of commands()) {
     const named = cadTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
     assert.ok(named.length > 0, `${file}: names no tool`);
@@ -67,7 +68,15 @@ test('web-ready-glb and printable-stl carry the right settings', () => {
   assert.match(fallback, /max_size_mb `?1`?\b/);
   assert.match(fallback, /up_axis `?y`?/);
   const stl = byFile['printable-stl.md'];
-  assert.match(stl, /format `?stl`?/);
+  assert.match(stl, /\bprint_ready_stl\b/);
+  assert.match(stl, /printer.*fdm.*resin/is);
+  assert.ok(stl.search(/\bprint_ready_stl\b/) < stl.search(/\bconvert_cad\b/), 'print_ready_stl must come before convert_cad');
+  const stlFallback = stl.slice(stl.search(/\bconvert_cad\b/));
+  assert.ok(/not in (this server's|the) tool list/.test(stl) && stl.search(/not in (this server's|the) tool list/) < stl.search(/\bconvert_cad\b/), 'the fallback is conditional on the tool list');
+  assert.match(stlFallback, /format `?stl`?/);
+  assert.match(stlFallback, /quality `?fine`?/);
+  assert.match(stlFallback, /up_axis `?z`?/);
+  assert.match(stlFallback, /units `?mm`?/);
   assert.match(stl, /batch_convert_cad/);
   assert.doesNotMatch(stl, /\bweb_ready_glb\b/);
   const info = byFile['whats-in-this-file.md'];

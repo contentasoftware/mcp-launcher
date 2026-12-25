@@ -16,7 +16,7 @@ agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP 
 ### MCP mode (`--mcp`, or no arguments)
 
 Delegates via safe arg-array spawn (`shell: false`) to `aivideoenhancer serve` over stdio, exposing
-`rescue_old_tape` and the rest of AI Video Enhancer Studio's MCP tools: `enhance_video`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
+`rescue_old_tape` and the rest of AI Video Enhancer Studio's MCP tools: `enhance_video`, `rescue_old_tape`, `try_video_fix`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
 
 If AI Video Enhancer Studio is not installed yet (or on Linux/macOS), the launcher serves a single `get_started` tool
 with `winget` guidance and the VHS restoration download link.

@@ -28,7 +28,7 @@ This package is a thin Windows launcher. It finds 3D CAD Converter on your PC (`
 `%LOCALAPPDATA%\Programs\CadConverter`, on your `PATH`, or via `CONTENTASOFT_CAD_EXE`) and runs
 `cadconvert serve` over stdio.
 
-It exposes `web_ready_glb` and the rest of 3D CAD Converter's MCP tools: `convert_cad`, `web_ready_glb`, `detect_format`, `get_file_info`, `list_formats`, `get_license_status`, `batch_convert_cad`, `get_bom`, `render_model`, `bake_environment`, `bake_impostor`, `bake_pbr`, `bake_ao`, `register_license`.
+It exposes `web_ready_glb` and the rest of 3D CAD Converter's MCP tools: `convert_cad`, `web_ready_glb`, `print_ready_stl`, `detect_format`, `get_file_info`, `list_formats`, `get_license_status`, `batch_convert_cad`, `get_bom`, `render_model`, `bake_environment`, `bake_impostor`, `bake_pbr`, `bake_ao`, `register_license`.
 If 3D CAD Converter is not installed yet (or if run on Linux/macOS), the launcher serves a single `get_started`
 tool with the download link and install steps.
 

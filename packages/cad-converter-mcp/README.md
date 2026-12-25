@@ -11,13 +11,14 @@ Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and
 
 This package is a small launcher. It finds 3D CAD Converter on your PC (`cadconvert.exe`, installed per-user in
 `%LOCALAPPDATA%\Programs\CadConverter` or on your `PATH`) and runs the app's own MCP server
-(`cadconvert serve`) over stdio. Tools: `convert_cad`, `web_ready_glb`, `detect_format`, `get_file_info`, `list_formats`, `get_license_status`, `batch_convert_cad`, `get_bom`, `render_model`, `bake_environment`, `bake_impostor`, `bake_pbr`, `bake_ao`, `register_license`.
+(`cadconvert serve`) over stdio. Tools: `convert_cad`, `web_ready_glb`, `print_ready_stl`, `detect_format`, `get_file_info`, `list_formats`, `get_license_status`, `batch_convert_cad`, `get_bom`, `render_model`, `bake_environment`, `bake_impostor`, `bake_pbr`, `bake_ao`, `register_license`.
 
 ### Key tools
 
 | Tool | What it does |
 | --- | --- |
 | `web_ready_glb` | One-call STEP/3D to web-ready GLB under a size budget (`max_mb`, default `1`) — **3D CAD Converter 1.2.6+**. Reports `withinBudget`, `outputBytes`, `trianglesBefore`, and `trianglesAfter`. |
+| `print_ready_stl` | One-call STEP/IGES/BREP or mesh to print-ready binary STL in mm (`printer`: `fdm` or `resin`, default `fdm`). Reports size in mm, triangle count, watertightness, unit warnings, and an iso preview PNG. |
 | `convert_cad` | Convert one 3D/CAD file with explicit format, quality, up-axis, units, and compression options. |
 | `batch_convert_cad` | Convert a whole folder of 3D/CAD files in one call. |
 | `get_file_info` / `get_bom` / `render_model` | Inspect parts, dimensions, triangle count, bill of materials, and preview renders without converting. |

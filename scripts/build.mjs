@@ -23,6 +23,7 @@ const toolHighlights = {
 | Tool | What it does |
 | --- | --- |
 | \`web_ready_glb\` | One-call STEP/3D to web-ready GLB under a size budget (\`max_mb\`, default \`1\`) — **3D CAD Converter 1.2.6+**. Reports \`withinBudget\`, \`outputBytes\`, \`trianglesBefore\`, and \`trianglesAfter\`. |
+| \`print_ready_stl\` | One-call STEP/IGES/BREP or mesh to print-ready binary STL in mm (\`printer\`: \`fdm\` or \`resin\`, default \`fdm\`). Reports size in mm, triangle count, watertightness, unit warnings, and an iso preview PNG. |
 | \`convert_cad\` | Convert one 3D/CAD file with explicit format, quality, up-axis, units, and compression options. |
 | \`batch_convert_cad\` | Convert a whole folder of 3D/CAD files in one call. |
 | \`get_file_info\` / \`get_bom\` / \`render_model\` | Inspect parts, dimensions, triangle count, bill of materials, and preview renders without converting. |
@@ -33,6 +34,7 @@ const toolHighlights = {
 | Tool | What it does |
 | --- | --- |
 | \`rescue_old_tape\` | Restore captured VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) on **any Windows PC** — **AI Video Enhancer Studio 2026.7.38+**. For a task-named CLI/MCP starter, see \`@contentasoft/rescue-old-tape\`. |
+| \`try_video_fix\` | One-call free 10-second before/after clip for a \`shaky\`, \`noisy\`, \`soft\`, or \`choppy\` video on **any Windows PC**. Returns \`fix\`, \`why\`, \`clipPath\`, \`comparePaths\`, and \`fullVideoCall\`. |
 | \`enhance_video\` | AI upscaling, denoising, stabilizing, and frame-rate conversion. **Note:** an **NVIDIA RTX GPU is still required for AI upscaling**. |
 | \`get_file_info\` / \`get_status\` / \`list_presets\` | Inspect resolution, duration, frame rate, interlacing (\`isInterlaced\`), trial balance, and available presets. |
 `,

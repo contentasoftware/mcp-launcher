@@ -143,3 +143,33 @@ test('build-plugins.mjs calls afterBuyingLine(appName, cli) and drops the old ch
   assert.ok(src.includes('- ${afterBuyingLine(appName, cli)}'));
   assert.ok(!src.includes('The key does not need to go through the chat.'));
 });
+
+test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) and expose try_video_fix / print_ready_stl', () => {
+  const appsDoc = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
+  const aive = appsDoc.apps.find((a) => a.key === 'aive');
+  const cad = appsDoc.apps.find((a) => a.key === 'cad');
+  const aivePkgApp = JSON.parse(fs.readFileSync(path.join(root, 'packages', 'ai-video-enhancer-mcp', 'app.json'), 'utf8'));
+  const cadPkgApp = JSON.parse(fs.readFileSync(path.join(root, 'packages', 'cad-converter-mcp', 'app.json'), 'utf8'));
+  const aiveReg = JSON.parse(fs.readFileSync(path.join(root, 'registry', 'aive.server.json'), 'utf8'));
+  const localWorkAive = texts.localWork.aive.join(' ');
+
+  for (const [label, value] of [
+    ['apps.json aive.summary', aive.summary],
+    ['apps.json aive.registryDescription', aive.registryDescription],
+    ['packages/ai-video-enhancer-mcp/app.json summary', aivePkgApp.summary],
+    ['packages/ai-video-enhancer-mcp/app.json registryDescription', aivePkgApp.registryDescription],
+    ['registry/aive.server.json description', aiveReg.description],
+    ['texts.localWork.aive', localWorkAive],
+  ]) {
+    assert.match(value, /any Windows PC/, `${label} must state 'any Windows PC'`);
+    assert.match(value, /NVIDIA RTX.*AI upscaling|AI upscaling.*NVIDIA RTX/i, `${label} must scope NVIDIA RTX to AI upscaling`);
+    assert.doesNotMatch(value, /on an NVIDIA RTX GPU/i, `${label} must not claim 'on an NVIDIA RTX GPU'`);
+    assert.doesNotMatch(value, /locally on your NVIDIA GPU/i, `${label} must not claim 'locally on your NVIDIA GPU'`);
+    assert.doesNotMatch(value, /on its own GPU/i, `${label} must not claim 'on its own GPU'`);
+  }
+
+  assert.ok(aive.tools.includes('try_video_fix'), 'apps.json aive.tools must include try_video_fix');
+  assert.ok(aivePkgApp.tools.includes('try_video_fix'), 'packages/ai-video-enhancer-mcp/app.json tools must include try_video_fix');
+  assert.ok(cad.tools.includes('print_ready_stl'), 'apps.json cad.tools must include print_ready_stl');
+  assert.ok(cadPkgApp.tools.includes('print_ready_stl'), 'packages/cad-converter-mcp/app.json tools must include print_ready_stl');
+});

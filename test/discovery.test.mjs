@@ -38,3 +38,22 @@ test('every built MCP package carries curated discovery keywords, directory mani
     assert.equal(reg.packages[0].version, version);
   }
 });
+
+test('AIVE manifests state any Windows PC and do not claim RTX-only', () => {
+  const { apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
+  const aive = apps.find((a) => a.key === 'aive');
+  const pkgApp = JSON.parse(fs.readFileSync(path.join(root, 'packages', 'ai-video-enhancer-mcp', 'app.json'), 'utf8'));
+  const reg = JSON.parse(fs.readFileSync(path.join(root, 'registry', 'aive.server.json'), 'utf8'));
+
+  for (const [label, value] of [
+    ['apps.json aive.summary', aive.summary],
+    ['apps.json aive.registryDescription', aive.registryDescription],
+    ['packages/ai-video-enhancer-mcp/app.json summary', pkgApp.summary],
+    ['packages/ai-video-enhancer-mcp/app.json registryDescription', pkgApp.registryDescription],
+    ['registry/aive.server.json description', reg.description],
+  ]) {
+    assert.match(value, /any Windows PC/, `${label} must state 'any Windows PC'`);
+    assert.doesNotMatch(value, /on an NVIDIA RTX GPU/i, `${label} must not claim 'on an NVIDIA RTX GPU'`);
+    assert.doesNotMatch(value, /locally on your NVIDIA GPU/i, `${label} must not claim 'locally on your NVIDIA GPU'`);
+  }
+});
