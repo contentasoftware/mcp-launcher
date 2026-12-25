@@ -817,3 +817,125 @@ The launcher is MIT-licensed (see LICENSE). ${aiveAppName} itself is commercial 
 `);
 
 console.log(`built ${tapePkg}@${tapeVersion}`);
+
+// QuickReport starter. The installed Converter handles both CLI and MCP conversions.
+const cc = apps.find(a => a.key === 'cc');
+if (!cc) throw new Error('apps.json is missing the cc entry');
+
+const qrpSlug = 'qrp-to-pdf';
+const qrpPkg = `@contentasoft/${qrpSlug}`;
+const qrpDir = path.join(root, 'packages', qrpSlug);
+const ccName = cc.appName || cc.product;
+const ccCli = cc.exe.replace('.exe', '');
+const qrpNpx = `npx -y ${qrpPkg}@${version}`;
+const qrpDownload = withMcpAttribution(cc.downloadUrl, qrpSlug);
+
+write(path.join(qrpDir, 'index.js'), launcher);
+write(path.join(qrpDir, 'LICENSE'), license);
+write(path.join(qrpDir, 'app.json'), JSON.stringify({
+  key: qrpSlug,
+  package: qrpPkg,
+  bin: qrpSlug,
+  serverName: qrpSlug,
+  product: cc.product,
+  summary: 'converting QuickReport (.qrp) files to PDF',
+  exe: cc.exe,
+  installFolder: cc.installFolder,
+  overrideEnv: cc.overrideEnv,
+  // Keep the shared launcher's appended default campaign in the fragment, out of the query.
+  websiteUrl: `${withMcpAttribution(cc.websiteUrl, qrpSlug)}#overview`,
+  downloadUrl: `${qrpDownload}#download`,
+  privacyUrl: withMcpAttribution(cc.privacyUrl, qrpSlug),
+  networkNote: cc.networkNote,
+  tools: cc.tools,
+}, null, 2) + '\n');
+
+write(path.join(qrpDir, 'package.json'), JSON.stringify({
+  name: qrpPkg,
+  version,
+  description: `Convert QuickReport (.qrp) files to PDF with ${ccName} on Windows 10/11 from an MCP assistant or the command line`,
+  bin: { [qrpSlug]: 'index.js' },
+  files: ['index.js', 'app.json', 'README.md', 'LICENSE'],
+  engines: { node: '>=18' },
+  publishConfig: { access: 'public' },
+  license: 'MIT',
+  author: 'ContentaSoft AB',
+  homepage: withMcpAttribution(cc.websiteUrl, qrpSlug),
+  repository: { type: 'git', url: `git+${repoUrl}.git`, directory: `packages/${qrpSlug}` },
+  keywords: ['qrp', 'quickreport', 'qrp-to-pdf', 'pdf', 'batch', 'mcp', 'mcp-server', 'model-context-protocol', 'windows'],
+}, null, 2) + '\n');
+
+write(path.join(qrpDir, 'README.md'), `# QuickReport (.qrp) to PDF
+
+A \`.qrp\` file is a saved report from an application that uses QuickReport.
+If you have an old invoice or statement, convert it to PDF to read it without the original application.
+
+**Windows 10/11 only (no Linux/Mac).** [Download ${ccName}](${qrpDownload}) and install it on the PC with your reports.
+
+## Convert from the command line
+
+Open a terminal with \`${ccCli}\` on your PATH. Replace the sample paths with yours.
+For one report, run
+
+\`\`\`cmd
+${ccCli} convert "C:\\Reports\\Invoice.qrp" --format pdf --output "C:\\PDFs"
+\`\`\`
+
+For one PDF per report in a folder, use the filter to skip other files.
+
+\`\`\`cmd
+${ccCli} batch "C:\\Reports" --include "*.qrp" --format pdf --output "C:\\PDFs"
+\`\`\`
+
+## Convert with an assistant
+
+The npm launcher needs Node.js 18 or later. It finds \`${cc.exe}\` in
+\`%LOCALAPPDATA%\\Programs\\${cc.installFolder}\` or on PATH and runs \`${ccCli} serve\` over stdio.
+For a custom installation, set \`${cc.overrideEnv}\` to the full executable path.
+
+### Claude Code
+
+\`\`\`cmd
+claude mcp add ${qrpSlug} -- cmd /c ${qrpNpx}
+\`\`\`
+
+### Claude Desktop and Cursor
+
+Add this to Claude Desktop's \`claude_desktop_config.json\` or Cursor's \`.cursor/mcp.json\`.
+If you already have an \`mcpServers\` section, add just the \`${qrpSlug}\` entry.
+
+\`\`\`json
+{
+  "mcpServers": {
+    "${qrpSlug}": { "command": "cmd", "args": ["/c", "npx", "-y", "${qrpPkg}@${version}"] }
+  }
+}
+\`\`\`
+
+### Codex
+
+\`\`\`cmd
+codex mcp add ${qrpSlug} -- cmd /c ${qrpNpx}
+\`\`\`
+
+### Try a request
+
+Reconnect your assistant and ask it to use the paths on your PC.
+
+> Call \`convert_image\` with \`input_path\` set to \`C:\\Reports\\Invoice.qrp\`, \`format\` set to \`pdf\` and \`output_dir\` set to \`C:\\PDFs\`.
+
+> List the .qrp files in \`C:\\Reports\`. Pass their absolute paths as \`input_paths\` to \`batch_convert\` with \`format\` set to \`pdf\` and \`output_dir\` set to \`C:\\PDFs\`. Tell me which reports converted successfully.
+
+## Trial and licence
+
+${trial.cc} ${trialTail}
+
+[Buy once or see subscription prices](${attributedBuyUrl('cc', qrpSlug)})
+
+${afterBuyingLine(ccName, ccCli)}
+
+The launcher is MIT-licensed (see LICENSE). ${ccName} is commercial software by ContentaSoft AB.
+[Privacy policy](${withMcpAttribution(cc.privacyUrl, qrpSlug)})
+`);
+
+console.log(`built ${qrpPkg}@${version}`);

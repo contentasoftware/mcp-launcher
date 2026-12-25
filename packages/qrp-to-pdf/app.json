@@ -1,0 +1,33 @@
+{
+  "key": "qrp-to-pdf",
+  "package": "@contentasoft/qrp-to-pdf",
+  "bin": "qrp-to-pdf",
+  "serverName": "qrp-to-pdf",
+  "product": "Contenta Photo Converter",
+  "summary": "converting QuickReport (.qrp) files to PDF",
+  "exe": "contenta.exe",
+  "installFolder": "ContentaConverter",
+  "overrideEnv": "CONTENTASOFT_CC_EXE",
+  "websiteUrl": "https://www.contenta-converter.com/?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf#overview",
+  "downloadUrl": "https://www.contenta-converter.com/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf#download",
+  "privacyUrl": "https://www.contenta-converter.com/privacy.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf",
+  "networkNote": "ai_transform sends the image to Google Gemini with your own Gemini API key.",
+  "tools": [
+    "convert_image",
+    "batch_convert",
+    "run_job",
+    "check_image",
+    "ai_transform",
+    "create_pdf_album",
+    "create_slideshow",
+    "merge_pdfs",
+    "detect_format",
+    "get_file_info",
+    "list_formats",
+    "list_effects",
+    "read_metadata",
+    "write_metadata",
+    "get_license_status",
+    "register_license"
+  ]
+}
