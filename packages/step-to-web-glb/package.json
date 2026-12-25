@@ -1,0 +1,45 @@
+{
+  "name": "@contentasoft/step-to-web-glb",
+  "version": "1.0.12",
+  "description": "Windows 10/11 MCP server for converting STEP files to web-ready GLB under 1 MB using 3D CAD Converter",
+  "bin": {
+    "step-to-web-glb": "index.js"
+  },
+  "files": [
+    "index.js",
+    "app.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "author": "ContentaSoft AB",
+  "homepage": "https://www.contenta-software.com/3dcadconverter/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/contentasoftware/mcp-launcher.git",
+    "directory": "packages/step-to-web-glb"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "windows",
+    "step",
+    "stp",
+    "glb",
+    "gltf",
+    "web",
+    "threejs",
+    "babylonjs",
+    "size-limit",
+    "compress",
+    "cad",
+    "3d"
+  ]
+}

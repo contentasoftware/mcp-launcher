@@ -54,7 +54,7 @@ test('every packages/*/README.md download.php and buy.php link carries utm_sourc
   const appByDir = new Map(apps.map((app) => [app.package.split('/')[1], app]));
 
   const readmes = fs.readdirSync(pkgRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() && appByDir.has(d.name))
     .map((d) => path.join(pkgRoot, d.name, 'README.md'))
     .filter((p) => fs.existsSync(p))
     .sort();
@@ -93,6 +93,37 @@ test('every packages/*/README.md download.php and buy.php link carries utm_sourc
     assert.doesNotMatch(content, /\$\d/, `${rel} must not contain hardcoded dollar prices`);
   }
   assert.ok(linkCount >= 8);
+});
+
+test('packages/step-to-web-glb/README.md download.php and buy.php links carry utm_source=mcp&utm_medium=agent&utm_campaign=step-to-web-glb', () => {
+  const { apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
+  const cad = apps.find((app) => app.key === 'cad');
+  assert.ok(cad, 'apps.json is missing the cad entry');
+  const appName = cad.appName || cad.product;
+  const cli = cad.exe.replace('.exe', '');
+
+  const file = path.join(root, 'packages', 'step-to-web-glb', 'README.md');
+  const rel = path.relative(root, file);
+  const content = fs.readFileSync(file, 'utf8');
+  const urls = content.match(/https?:\/\/[^\s)>"']*(?:download|buy)\.php[^\s)>"']*/g) || [];
+  assert.ok(urls.length >= 2, `${rel} must contain download.php and buy.php URLs`);
+  for (const url of urls) {
+    assert.equal((url.match(/\?/g) || []).length, 1, `${rel} must have exactly one '?': ${url}`);
+    const parsed = new URL(url);
+    assert.equal(parsed.searchParams.get('utm_source'), 'mcp', `${rel}: ${url}`);
+    assert.equal(parsed.searchParams.get('utm_medium'), 'agent', `${rel}: ${url}`);
+    assert.equal(parsed.searchParams.get('utm_campaign'), 'step-to-web-glb', `${rel}: ${url}`);
+  }
+
+  const buyUrls = urls.filter((url) => url.includes('buy.php'));
+  assert.equal(buyUrls.length, 1, `${rel} must contain exactly one buy.php URL`);
+  assert.equal(buyUrls[0], texts.attributedBuyUrl('cad', 'step-to-web-glb'), `${rel} buy.php URL mismatch`);
+
+  const expectedAfterBuying = texts.afterBuyingLine(appName, cli);
+  assert.ok(content.includes('register_license'), `${rel} must mention register_license`);
+  assert.ok(content.includes(expectedAfterBuying), `${rel} must include afterBuyingLine(appName, cli)`);
+  assert.doesNotMatch(content, /does not need to go through/i, `${rel} must not contain old chat disclaimer`);
+  assert.doesNotMatch(content, /\$\d/, `${rel} must not contain hardcoded dollar prices`);
 });
 
 test('afterBuyingLine names register_license, Register page, and CLI register command without old sentence', () => {

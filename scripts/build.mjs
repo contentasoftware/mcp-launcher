@@ -173,3 +173,163 @@ The launcher is MIT-licensed (see LICENSE). ${appName} itself is commercial soft
 
   console.log(`built ${app.package}@${version}`);
 }
+
+const cad = apps.find((a) => a.key === 'cad');
+if (!cad) throw new Error('apps.json is missing the cad entry');
+
+const starterSlug = 'step-to-web-glb';
+const starterPkg = `@contentasoft/${starterSlug}`;
+const starterDir = path.join(root, 'packages', starterSlug);
+const cadAppName = cad.appName || cad.product;
+const cadCli = cad.exe.replace('.exe', '');
+const starterNpx = `npx -y ${starterPkg}@${version}`;
+const starterKeywords = [
+  'mcp',
+  'mcp-server',
+  'model-context-protocol',
+  'windows',
+  'step',
+  'stp',
+  'glb',
+  'gltf',
+  'web',
+  'threejs',
+  'babylonjs',
+  'size-limit',
+  'compress',
+  'cad',
+  '3d',
+];
+
+write(path.join(starterDir, 'index.js'), launcher);
+write(path.join(starterDir, 'LICENSE'), license);
+write(path.join(starterDir, 'app.json'), JSON.stringify({
+  key: starterSlug,
+  package: starterPkg,
+  bin: starterSlug,
+  serverName: starterSlug,
+  product: cad.product,
+  summary: 'converting STEP files to web-ready GLB files under 1 MB',
+  exe: cad.exe,
+  installFolder: cad.installFolder,
+  overrideEnv: cad.overrideEnv,
+  websiteUrl: cad.websiteUrl,
+  downloadUrl: cad.downloadUrl,
+  privacyUrl: cad.privacyUrl,
+  networkNote: cad.networkNote,
+  tools: cad.tools,
+}, null, 2) + '\n');
+
+write(path.join(starterDir, 'package.json'), JSON.stringify({
+  name: starterPkg,
+  version,
+  description: `Windows 10/11 MCP server for converting STEP files to web-ready GLB under 1 MB using ${cad.product}`,
+  bin: { [starterSlug]: 'index.js' },
+  files: ['index.js', 'app.json', 'README.md', 'LICENSE'],
+  engines: { node: '>=18' },
+  // A scoped package is private unless published with --access public; make "npm publish" do the right thing.
+  publishConfig: { access: 'public' },
+  license: 'MIT',
+  author: 'ContentaSoft AB',
+  homepage: cad.websiteUrl,
+  repository: { type: 'git', url: `git+${repoUrl}.git`, directory: `packages/${starterSlug}` },
+  keywords: starterKeywords,
+}, null, 2) + '\n');
+
+write(path.join(starterDir, 'README.md'), `# STEP to Web-Ready GLB MCP server
+
+Convert a STEP file to a web-ready GLB under 1 MB from an AI agent (Claude Code, Claude Desktop/Cowork, Codex,
+Cursor, VS Code and other MCP clients) on your Windows PC.
+
+**Windows 10/11 only (no Linux/Mac).** This starter uses **${cad.product}**, a Windows 10/11 desktop app with a
+free trial: ${withMcpAttribution(cad.downloadUrl, starterSlug)}
+
+## The job: STEP to a web-ready GLB under 1 MB
+
+Ask your agent to call \`web_ready_glb\` on a \`.step\` / \`.stp\` (or other supported 3D) file:
+
+- \`input_path\` (required): path to the source 3D file.
+- \`max_mb\` (optional, default \`1\`): target size budget in MB.
+- \`output_dir\` (optional): where to write the resulting \`.glb\`.
+
+Check the returned fields:
+
+- \`withinBudget\`: \`true\` when the GLB fits under \`max_mb\`, \`false\` when it is still over the limit (do not treat an over-budget output as meeting the limit).
+- \`outputBytes\`: output file size in bytes.
+- \`trianglesBefore\` and \`trianglesAfter\`: triangle counts before and after compression.
+
+The output GLB opens in three.js, Babylon.js and Blender 3.0 or later.
+
+## How it works
+
+This package is a thin Windows launcher. It finds ${cadAppName} on your PC (\`${cad.exe}\`, installed per-user in
+\`%LOCALAPPDATA%\\Programs\\${cad.installFolder}\`, on your \`PATH\`, or via \`${cad.overrideEnv}\`) and runs
+\`${cadCli} serve\` over stdio.
+
+It exposes \`web_ready_glb\` and the rest of ${cad.product}'s MCP tools: ${cad.tools.map((t) => `\`${t}\``).join(', ')}.
+If ${cad.product} is not installed yet (or if run on Linux/macOS), the launcher serves a single \`get_started\`
+tool with the download link and install steps.
+
+For the full CAD MCP package, see \`@contentasoft/cad-converter-mcp\`.
+Full CLI and MCP reference: ${reference.cad.mcp} (MCP tools and their parameters) and
+${reference.cad.cli} (the command line).
+
+## Add it to your client (Windows 10/11)
+
+Claude Code (Windows):
+
+\`\`\`
+claude mcp add ${starterSlug} -- cmd /c ${starterNpx}
+\`\`\`
+
+Claude Desktop, Cursor and other clients that use \`mcpServers\` (JSON):
+
+\`\`\`json
+{
+  "mcpServers": {
+    "${starterSlug}": { "command": "cmd", "args": ["/c", "npx", "-y", "${starterPkg}@${version}"] }
+  }
+}
+\`\`\`
+
+VS Code (\`.vscode/mcp.json\`, note the \`servers\` key):
+
+\`\`\`json
+{
+  "servers": {
+    "${starterSlug}": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "${starterPkg}@${version}"] }
+  }
+}
+\`\`\`
+
+Codex (\`codex mcp add ${starterSlug} -- cmd /c ${starterNpx}\`, or \`~/.codex/config.toml\`):
+
+\`\`\`toml
+[mcp_servers.${starterSlug}]
+command = "cmd"
+args = ["/c", "npx", "-y", "${starterPkg}@${version}"]
+startup_timeout_sec = 60
+tool_timeout_sec = 3600
+\`\`\`
+
+The first start downloads this small package, which can take longer than a client's default startup timeout
+(Codex: 10 s; Claude Code: set \`MCP_TIMEOUT\`); after that it starts at once.
+
+Once ${cadAppName} is installed you can also skip the launcher: \`"command": "${cadCli}", "args": ["serve"]\`.
+
+## What runs and what is sent
+
+- The launcher itself sends nothing over the network and writes nothing to disk. It starts \`${cad.exe}\`.
+- ${cadAppName} converts local files on your Windows PC. It sends anonymous usage telemetry (which tools ran, which MCP
+  client connected, trial state) to ContentaSoft; turn it off in the app's settings. Privacy policy:
+  ${cad.privacyUrl}
+- ${trial.cad} ${trialTail}
+- Buy once or subscribe: ${attributedBuyUrl('cad', starterSlug)}
+- ${afterBuyingLine(cadAppName, cadCli)}
+
+## License
+
+The launcher is MIT-licensed (see LICENSE). ${cadAppName} itself is commercial software by ContentaSoft AB.
+`);
+
+console.log(`built ${starterPkg}@${version}`);

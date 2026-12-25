@@ -1,0 +1,31 @@
+{
+  "key": "step-to-web-glb",
+  "package": "@contentasoft/step-to-web-glb",
+  "bin": "step-to-web-glb",
+  "serverName": "step-to-web-glb",
+  "product": "3D CAD Converter",
+  "summary": "converting STEP files to web-ready GLB files under 1 MB",
+  "exe": "cadconvert.exe",
+  "installFolder": "CadConverter",
+  "overrideEnv": "CONTENTASOFT_CAD_EXE",
+  "websiteUrl": "https://www.contenta-software.com/3dcadconverter/",
+  "downloadUrl": "https://www.contenta-software.com/3dcadconverter/download.php",
+  "privacyUrl": "https://www.contenta-software.com/3dcadconverter/privacy.php",
+  "networkNote": "",
+  "tools": [
+    "convert_cad",
+    "web_ready_glb",
+    "detect_format",
+    "get_file_info",
+    "list_formats",
+    "get_license_status",
+    "batch_convert_cad",
+    "get_bom",
+    "render_model",
+    "bake_environment",
+    "bake_impostor",
+    "bake_pbr",
+    "bake_ao",
+    "register_license"
+  ]
+}
