@@ -225,8 +225,7 @@ export function cadJobCommands({ price, freeCount }) {
 
 /**
  * AIVE only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
- * rescue_old_tape and try_video_fix (one call, 2026-12-25, each with an enhance_video fallback for an app without
- * it), enhance_video, get_file_info, list_presets and get_license_status, and says the free-export count and the price
+ * rescue_old_tape (one call, 2026-12-25, with an enhance_video fallback for an app without it), enhance_video, get_file_info, list_presets and get_license_status, and says the free-export count and the price
  * once. The first result is a free 10-second clip with a before/after video (a clip uses no free export; see
  * trial.aive). `price` is priceLine('aive'); `freeExports` is the clean full exports per PC.
  */
@@ -254,7 +253,7 @@ export function aiveJobCommands({ price, freeExports }) {
       'Steady $ARGUMENTS. Show a free sample before touching the whole video.',
       '',
       '1. Call `get_file_info` with `input_path` set to the file, for its duration and resolution.',
-      `2. Call \`try_video_fix\` with \`input_path\` set to the file and \`problem\` \`shaky\`. Write next to the source with \`output_dir\` unless the user named another place. If \`try_video_fix\` is not in this server's tool list (an older app), call \`enhance_video\` instead with \`input_path\` set to the file, stabilize \`medium\`, ${clipStart}, and compare \`true\`.`,
+      `2. Call \`enhance_video\` with \`input_path\` set to the file, stabilize \`medium\`, ${clipStart}, and compare \`true\`. It writes next to the source; set \`output_path\` only if the user named another place.`,
       '3. Tell the user where the steadied clip is (clipPath) and where the before/after video is (comparePaths). Mention that steadying zooms in a little to hide the moving edge of the picture.',
       '4. Say plainly that this 10-second clip is free: it does not use a free export.',
       '5. Offer the whole video as a second step: the same `enhance_video` call without `clip`, which uses one full export. If the clip still shakes, offer stabilize `strong` instead. Run it only when the user says yes.',

@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Same shape as priceLine('aive'): "$129 to buy once, or subscribe. Prices: <url>".
 const price = `$129 to buy once, or subscribe. Prices: ${texts.attributedBuyUrl('aive', 'plugin')}`;
 const freeExports = 5;
-const allowedTools = ['rescue_old_tape', 'try_video_fix', 'enhance_video', 'get_file_info', 'list_presets', 'get_license_status'];
+const allowedTools = ['rescue_old_tape', 'enhance_video', 'get_file_info', 'list_presets', 'get_license_status'];
 // Every tool of the AIVE MCP server (apps.json); a tool name in a body must be one of these to be detected.
 const aiveTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'aive').tools;
 
@@ -40,7 +40,7 @@ test('each command has a frontmatter description and argument-hint', () => {
   }
 });
 
-test('bodies name only the six allowed tools', () => {
+test('bodies name only the five allowed tools', () => {
   assert.ok(!aiveTools.includes('try_video_fix'), 'apps.json aive.tools must not list try_video_fix before an app with it is released');
   for (const { file, markdown } of commands()) {
     const named = aiveTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
@@ -82,16 +82,9 @@ test('steady-shaky-video runs a stabilize medium clip with a before/after', () =
   assert.match(md, /\bclip\b/);
   assert.match(md, /compare `?true`?/);
   assert.match(md, /does not use (up )?(a|any) free export/i);
-  // One-call tool first; enhance_video only as the fallback for an app without try_video_fix.
-  assert.match(md, /\btry_video_fix\b/);
-  assert.match(md, /`?problem`? `?['"]?shaky['"]?`?/);
-  assert.ok(md.search(/\btry_video_fix\b/) < md.search(/\benhance_video\b/), 'try_video_fix must come before enhance_video');
-  assert.ok(md.search(/\bget_file_info\b/) < md.search(/\btry_video_fix\b/), 'get_file_info stays step 1');
-  const fallback = md.slice(md.search(/\benhance_video\b/));
-  assert.ok(/not in (this server's|the) tool list/.test(md) && md.search(/not in (this server's|the) tool list/) < md.search(/\benhance_video\b/), 'the fallback is conditional on the tool list');
-  assert.match(fallback, /stabilize `?medium`?/);
-  assert.match(fallback, /\bclip\b/);
-  assert.match(fallback, /compare `?true`?/);
+  // No released app has try_video_fix, so the command must not name it.
+  assert.doesNotMatch(md, /\btry_video_fix\b/);
+  assert.ok(md.search(/\bget_file_info\b/) < md.search(/\benhance_video\b/), 'get_file_info stays step 1');
 });
 
 test('whats-in-this-video only reads the file and picks a preset', () => {
