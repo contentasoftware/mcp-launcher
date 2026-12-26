@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeCrlf, launchCmd, stubPs1, toolFilterPs1 } from './launchers.mjs';
-import { toolsRoot, trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, priceNotes, reference, withMcpAttribution, cadJobCommands, aiveJobCommands, vrJobCommands, ccJobCommands } from './texts.mjs';
+import { toolsRoot, trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, priceNotes, reference, withMcpAttribution, noAppSection, cadJobCommands, aiveJobCommands, vrJobCommands, ccJobCommands } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -54,7 +54,17 @@ const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text.replace(/\r\n/g, '\n'));
 };
-export function buildPlugins({ outRoot = path.join(toolsRoot, 'mcp-plugins'), log = console.log } = {}) {
+// In a chat where the app cannot run (claude.ai in a browser or on a phone, a cloud session, a Mac or Linux) a plugin's
+// local MCP server is ignored and only its skills and commands load, so the skill gets one section for that case
+// (texts.mjs noAppSection), directly before its one "## Running commands" heading. The source skill stays as it is.
+const running = '\n## Running commands\n';
+const withNoAppSection = (skillName, text, section) => {
+  if (text.split(running).length !== 2) throw new Error(`${skillName} skill: expected exactly one "## Running commands" heading`);
+  return text.replace(running, () => `\n${section}\n${running}`);
+};
+
+// noAppHandover: false builds the plugins without that section and its README bullet (the test compares the two).
+export function buildPlugins({ outRoot = path.join(toolsRoot, 'mcp-plugins'), log = console.log, noAppHandover = true } = {}) {
 for (const app of apps) {
   const p = plugin[app.key];
   const dir = path.join(outRoot, p.name);
@@ -133,7 +143,7 @@ for (const app of apps) {
     `mcp__plugin_${p.name}_${app.serverName}`].join(' ');
   const narrowed = skillSrc.replace(/^allowed-tools:\s*Bash\s*$/m, `allowed-tools: ${allowed}`);
   if (narrowed === skillSrc) throw new Error(`${p.skill}: no 'allowed-tools: Bash' line to narrow`);
-  write(path.join(dir, 'skills', p.skill, 'SKILL.md'), narrowed);
+  write(path.join(dir, 'skills', p.skill, 'SKILL.md'), noAppHandover ? withNoAppSection(p.skill, narrowed, noAppSection(app)) : narrowed);
   write(path.join(dir, 'LICENSE'), license);
   // The Claude directory's scanner refuses any line-ending rule other than eol=lf ("*.cmd text
   // eol=crlf" kept every version since 1.0.3 from being fetched). launch.cmd is written CRLF by
@@ -185,7 +195,7 @@ ${desktopWindow(appName)}
 - ${trial[app.key]} ${trialTail}
 - ${afterBuyingLine(appName, cli)}
 
-${priceNotes(app.key, appName, p.name, jobCommands)}
+${priceNotes(app.key, appName, p.name, jobCommands, { noApp: noAppHandover })}
 ${formats}${commandsList}
 ## Install
 
