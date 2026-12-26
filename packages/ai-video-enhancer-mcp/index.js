@@ -102,6 +102,17 @@ function withAttribution(url) {
   return url + (url.includes('?') ? '&' : '?') + 'utm_source=mcp&utm_medium=agent&utm_campaign=launcher';
 }
 
+/**
+ * The one line that installs the app from its Microsoft Store listing, or null when app.json has no install entry
+ * or its id holds anything but letters, digits and dots. The launcher never runs it: get_started shows it, and the
+ * user runs it or approves it. Claude's plugin directory refuses a plugin that installs software itself.
+ */
+function installCommand() {
+  const w = app.install && app.install.winget;
+  if (!w || typeof w.id !== 'string' || !/^[A-Za-z0-9.]+$/.test(w.id) || w.source !== 'msstore') return null;
+  return `winget install --id ${w.id} --exact --source msstore --accept-package-agreements --accept-source-agreements`;
+}
+
 /** `state` is { exe, error } when the app was found but could not be started. */
 function getStartedText(platform, state, newlyInstalledExe, handedOver) {
   if (platform !== 'win32') {
@@ -127,6 +138,8 @@ function getStartedText(platform, state, newlyInstalledExe, handedOver) {
     return `${app.product} is now installed (${newlyInstalledExe}). Reconnect this MCP server or restart the AI client; ` +
       `its tools (${app.tools.join(', ')}) then become available. No need to download it again.\n\n${licence}`;
   }
+  // scripts/launchers.mjs (stubPs1) builds the same text for stub.ps1; test/one-step-install.test.mjs keeps them equal.
+  const line = installCommand();
   return [
     `${app.product} is not installed on this computer. It is a Windows desktop app for ${app.summary}; ` +
       `its MCP tools (${app.tools.join(', ')}) run on this PC, on local files.`,
@@ -137,10 +150,23 @@ function getStartedText(platform, state, newlyInstalledExe, handedOver) {
       '',
     ] : []),
     'To set it up:',
+    ...(line ? [
+      '',
+      `  ${line}`,
+      '',
+      'This is one command for you to approve: winget, the package manager that comes with Windows 10 and 11, ' +
+        `installs ${app.appName || app.product} from the Microsoft Store listing, which downloads ContentaSoft's signed installer. ` +
+        'Running it also accepts the terms of the Store and of the app. Nothing is installed until you run it.',
+      'In Cowork, paste the line into the Run box (Windows key + R) yourself: commands I run there do not reach your PC.',
+      '',
+      'Or by hand:',
+    ] : []),
     `1. Download the free trial: ${withAttribution(app.downloadUrl)}`,
     '2. Run the installer. It installs for the current user and needs no administrator rights. The setup file is small and downloads the app itself (up to about 250 MB); ' +
       'if SmartScreen or an antivirus blocks it, or the download stalls, the same page has an offline installer.',
-    '3. Restart the AI client or reconnect this MCP server. This server then starts the app\'s own MCP server with the tools above.',
+    '',
+    'Then call get_started again when it is installed: this server then starts the app\'s own MCP server with the tools above. ' +
+      'If they do not appear, reconnect this MCP server or restart the AI client.',
     '',
     licence,
   ].join('\n');
@@ -490,5 +516,5 @@ if (require.main === module) main();
 
 module.exports = {
   candidatePaths, findCli, findAll, splitWindowsPath, expandVars, handleLine, receiveLine, newSession,
-  getStartedText, withAttribution, exitCodeFor,
+  getStartedText, withAttribution, exitCodeFor, installCommand,
 };
