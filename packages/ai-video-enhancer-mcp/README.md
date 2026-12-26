@@ -11,14 +11,13 @@ AI Video Enhancer Studio is a Windows 10/11 desktop app with a free trial: https
 
 This package is a small launcher. It finds AI Video Enhancer Studio on your PC (`aivideoenhancer.exe`, installed per-user in
 `%LOCALAPPDATA%\Programs\AIVideoEnhancerStudio` or on your `PATH`) and runs the app's own MCP server
-(`aivideoenhancer serve`) over stdio. Tools: `enhance_video`, `rescue_old_tape`, `try_video_fix`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
+(`aivideoenhancer serve`) over stdio. Tools: `enhance_video`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
 
 ### Key tools
 
 | Tool | What it does |
 | --- | --- |
 | `rescue_old_tape` | Restore captured VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) on **any Windows PC** — **AI Video Enhancer Studio 2026.7.38+**. |
-| `try_video_fix` | One-call free 10-second before/after clip for a `shaky`, `noisy`, `soft`, or `choppy` video on **any Windows PC**. Returns `fix`, `why`, `clipPath`, `comparePaths`, and `fullVideoCall`. |
 | `enhance_video` | AI upscaling, denoising, stabilizing, and frame-rate conversion. **Note:** an **NVIDIA RTX GPU is still required for AI upscaling**. |
 | `get_file_info` / `get_status` / `list_presets` | Inspect resolution, duration, frame rate, interlacing (`isInterlaced`), trial balance, and available presets. |
 

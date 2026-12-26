@@ -17,7 +17,6 @@
   "tools": [
     "enhance_video",
     "rescue_old_tape",
-    "try_video_fix",
     "get_file_info",
     "get_status",
     "list_presets",

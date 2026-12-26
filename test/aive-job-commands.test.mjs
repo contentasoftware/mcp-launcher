@@ -41,7 +41,7 @@ test('each command has a frontmatter description and argument-hint', () => {
 });
 
 test('bodies name only the six allowed tools', () => {
-  assert.ok(aiveTools.includes('try_video_fix'), 'apps.json aive.tools must include try_video_fix');
+  assert.ok(!aiveTools.includes('try_video_fix'), 'apps.json aive.tools must not list try_video_fix before an app with it is released');
   for (const { file, markdown } of commands()) {
     const named = aiveTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
     assert.ok(named.length > 0, `${file}: names no tool`);
