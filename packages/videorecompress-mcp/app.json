@@ -23,5 +23,6 @@
     "list_formats",
     "get_license_status",
     "register_license"
-  ]
+  ],
+  "trial": "The free trial has no end date: the first 10 files per PC are unrestricted, later ones are watermarked and cut at 10 minutes. A batch spends one per file. Nothing stops working; a licence removes the limits."
 }

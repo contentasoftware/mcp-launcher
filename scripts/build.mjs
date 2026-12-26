@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trial, trialTail, reference, withMcpAttribution, attributedBuyUrl, afterBuyingLine } from './texts.mjs';
+import { trial, trialTail, launcherTrialText, reference, withMcpAttribution, attributedBuyUrl, afterBuyingLine } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -65,7 +65,7 @@ for (const app of apps) {
     : ['mcp', 'model-context-protocol', 'windows', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 6)];
 
   write(path.join(dir, 'index.js'), launcher);
-  write(path.join(dir, 'app.json'), JSON.stringify({ ...appRest, tools }, null, 2) + '\n');
+  write(path.join(dir, 'app.json'), JSON.stringify({ ...appRest, tools, trial: launcherTrialText(app.key) }, null, 2) + '\n');
   write(path.join(dir, 'LICENSE'), license);
   write(path.join(dir, 'package.json'), JSON.stringify({
     name: app.package,
@@ -259,14 +259,16 @@ write(path.join(starterDir, 'app.json'), JSON.stringify({
   privacyUrl: cad.privacyUrl,
   networkNote: cad.networkNote,
   tools: cad.tools,
+  trial: launcherTrialText('cad'),
 }, null, 2) + '\n');
 
 write(path.join(starterDir, 'package.json'), JSON.stringify({
   name: starterPkg,
   version,
   description: `Windows 10/11 MCP server for converting STEP files to web-ready GLB under 1 MB using ${cad.product}`,
+  mcpName: `com.contenta-software/${starterSlug}`,
   bin: { [starterSlug]: 'index.js' },
-  files: ['index.js', 'app.json', 'README.md', 'LICENSE'],
+  files: ['index.js', 'app.json', 'server.json', 'README.md', 'LICENSE'],
   engines: { node: '>=18' },
   // A scoped package is private unless published with --access public; make "npm publish" do the right thing.
   publishConfig: { access: 'public' },
@@ -508,6 +510,11 @@ function missingBinaryMessage(platform = process.platform) {
     'Rescue old VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) with rescue_old_tape on any Windows PC.',
     'Note: an NVIDIA RTX GPU is still required for AI upscaling.',
     '',
+    ...(app.trial ? [
+      app.trial,
+      'Tell the user these trial terms and pass the download link below on unchanged, including its utm parameters.',
+      '',
+    ] : []),
     'Install AI Video Enhancer Studio 2026.7.38+:',
     '- Check winget: winget search "AI Video Enhancer Studio"',
     '- VHS restoration guide & download: ' + LANDING_URL,
@@ -588,7 +595,7 @@ function handleRpcLine(line, platform = process.platform, state = { version: nul
           tools: [{
             name: 'get_started',
             title: 'Set up AI Video Enhancer Studio (rescue_old_tape)',
-            description: 'AI Video Enhancer Studio (2026.7.38+) is not installed yet. Call this tool for winget and download instructions to enable rescue_old_tape.',
+            description: 'AI Video Enhancer Studio (2026.7.38+) is not installed yet. Call this tool for winget and download instructions (free trial, no end date) to enable rescue_old_tape.',
             inputSchema: { type: 'object', properties: {} },
             annotations: { title: 'Set up AI Video Enhancer Studio', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
           }],
@@ -687,6 +694,7 @@ write(path.join(tapeDir, 'app.json'), JSON.stringify({
   privacyUrl: aive.privacyUrl,
   networkNote: aive.networkNote,
   tools: aive.tools,
+  trial: launcherTrialText('aive'),
 }, null, 2) + '\n');
 
 write(path.join(tapeDir, 'package.json'), JSON.stringify({
@@ -848,14 +856,16 @@ write(path.join(qrpDir, 'app.json'), JSON.stringify({
   privacyUrl: withMcpAttribution(cc.privacyUrl, qrpSlug),
   networkNote: cc.networkNote,
   tools: cc.tools,
+  trial: launcherTrialText('cc'),
 }, null, 2) + '\n');
 
 write(path.join(qrpDir, 'package.json'), JSON.stringify({
   name: qrpPkg,
   version,
   description: `Convert QuickReport (.qrp) files to PDF with ${ccName} on Windows 10/11 from an MCP assistant or the command line`,
+  mcpName: `com.contenta-software/${qrpSlug}`,
   bin: { [qrpSlug]: 'index.js' },
-  files: ['index.js', 'app.json', 'README.md', 'LICENSE'],
+  files: ['index.js', 'app.json', 'server.json', 'README.md', 'LICENSE'],
   engines: { node: '>=18' },
   publishConfig: { access: 'public' },
   license: 'MIT',

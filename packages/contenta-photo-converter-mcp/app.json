@@ -32,5 +32,6 @@
     "write_metadata",
     "get_license_status",
     "register_license"
-  ]
+  ],
+  "trial": "The free trial has no end date: the first 10 outputs per PC come out clean, later ones carry a trial watermark (PDF albums, merged PDFs and slideshows are always marked on the trial). A batch spends one per file. Nothing stops working; a licence removes the limits."
 }

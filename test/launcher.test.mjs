@@ -50,6 +50,7 @@ test('stub: lists only get_started, read-only', () => {
   assert.equal(tools.length, 1);
   assert.equal(tools[0].name, 'get_started');
   assert.equal(tools[0].annotations.readOnlyHint, true);
+  assert.match(tools[0].description, /free trial, no end date/);
 });
 
 test('stub: get_started gives the attributed download link and the steps', () => {

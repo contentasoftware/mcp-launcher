@@ -21,5 +21,6 @@
     "list_formats",
     "get_license_status",
     "register_license"
-  ]
+  ],
+  "trial": "The free trial has no end date: the first 5 full exports per PC are clean and full resolution, later ones are watermarked and capped at 1280x720; 10-second clips (`--clip`) stay free. Nothing stops working; a licence removes the limits."
 }

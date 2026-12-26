@@ -16,6 +16,15 @@ export const trial = {
 
 export const trialTail = 'Nothing stops working; a licence removes the limits.';
 
+/** Missing-app trial line for app.json: drops the `<cli> status` clause (app is not installed yet) without changing any fact. */
+export function launcherTrialText(key) {
+  if (!trial[key]) throw new Error(`Unknown app key: ${key}`);
+  const base = trial[key]
+    .replace(/ `[^`]+ status` shows [^.;]+; ([a-z])/, (_, ch) => ` ${ch.toUpperCase()}`)
+    .replace(/ `[^`]+ status` shows [^.;]+\./, '');
+  return `${base} ${trialTail}`;
+}
+
 /** Licence-registration line shared by the generated Claude plugin READMEs. */
 export const afterBuyingLine = (appName, cli) =>
   `After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call \`register_license\` with the purchase email and key in chat; you can also enter them on ${appName}'s Register page or run \`${cli} register <email> <key>\` in a terminal.`;

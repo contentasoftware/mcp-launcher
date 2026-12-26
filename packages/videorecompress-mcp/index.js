@@ -131,6 +131,11 @@ function getStartedText(platform, state, newlyInstalledExe, handedOver) {
     `${app.product} is not installed on this computer. It is a Windows desktop app for ${app.summary}; ` +
       `its MCP tools (${app.tools.join(', ')}) run on this PC, on local files.`,
     '',
+    ...(app.trial ? [
+      app.trial,
+      'Tell the user these trial terms and pass the download link below on unchanged, including its utm parameters.',
+      '',
+    ] : []),
     'To set it up:',
     `1. Download the free trial: ${withAttribution(app.downloadUrl)}`,
     '2. Run the installer. It installs for the current user and needs no administrator rights. The setup file is small and downloads the app itself (up to about 250 MB); ' +
@@ -206,7 +211,7 @@ function handleMessage(msg, session, inBatch) {
           name: 'get_started',
           title: `Set up ${app.product}`,
           description: `${app.product} (${app.summary}) is not installed on this computer (or could not be started), so its tools are not available yet. ` +
-            'Call this tool to get the download link and the steps to show the user.',
+            'Call this tool to get the download link (free trial, no end date) and the steps to show the user.',
           inputSchema: { type: 'object', properties: {} },
           annotations: { title: `Set up ${app.product}`, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         }],
