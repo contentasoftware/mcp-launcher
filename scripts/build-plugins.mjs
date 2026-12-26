@@ -2,7 +2,8 @@
 // D:\Contenta\Tools\mcp-plugins\<plugin>\ — each folder is its own git repo, submitted to the
 // Claude directory as a plugin bundle (plugin at the repo root). Skills are copied from the public
 // docs repo (ContentaSoft/skills/<skill>/SKILL.md). Run `npm run plugins`, then
-// `claude plugin validate <folder>` for each.
+// `claude plugin validate <folder>` for each. `node scripts/build-plugins.mjs --out <folder>` (or
+// buildPlugins({ outRoot }) from a test) generates somewhere else.
 //
 // Each repo is also its own one-plugin marketplace (.claude-plugin/marketplace.json with source "./"),
 // because Claude Code can only install from a marketplace: a user types
@@ -11,34 +12,57 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeCrlf, launchCmd, stubPs1 } from './launchers.mjs';
-import { trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, reference, withMcpAttribution, cadJobCommands, aiveJobCommands, vrJobCommands, ccJobCommands } from './texts.mjs';
+import { writeCrlf, launchCmd, stubPs1, toolFilterPs1 } from './launchers.mjs';
+import { toolsRoot, trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, priceNotes, reference, withMcpAttribution, cadJobCommands, aiveJobCommands, vrJobCommands, ccJobCommands } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
 const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
-const outRoot = path.resolve(root, '..', 'mcp-plugins');
-const docsSkills = path.resolve(root, '..', 'ContentaSoft', 'skills');
+const docsSkills = path.join(toolsRoot, 'ContentaSoft', 'skills');
 
 // Plugin names must be distinctive (directory review holds generic names), so the two apps whose
 // product names are generic words carry the brand.
 const plugin = {
-  cc: { name: 'contenta-photo-converter', skill: 'contenta-image-processing', icon: 'docs/brand/contenta-converter/contenta-converter-logo-1024.png' },
+  cc: { name: 'contenta-photo-converter', skill: 'contenta-image-processing', icon: 'docs/brand/contenta-converter/contenta-converter-logo-1024.png', hiddenTools: ['ai_transform'] },
   vr: { name: 'videorecompress-studio', skill: 'contenta-video', icon: 'docs/brand/videorecompress/videorecompress-logo-1024.png' },
   aive: { name: 'contentasoft-ai-video-enhancer', skill: 'contenta-video-enhancer', icon: 'docs/app-icons-512/aive_icon_512.png' },
   cad: { name: 'contentasoft-cad-converter', skill: 'contenta-cad', icon: 'docs/app-icons-512/cad_icon_512.png' },
 };
-const contenta = path.resolve(root, '..');
+const contenta = toolsRoot;
+
+// The Claude directory refuses a plugin with a tool that returns an AI-generated media file (Contenta Converter
+// 1.0.12, 2026-12-26: ai_transform). The photo plugin leaves that tool out of every text, and its launcher runs the
+// app's server through tool-filter.ps1, an allow-list of the plugin's other tools, so the tool is neither listed nor
+// run even though the app (and the npm package, built from apps.json by build.mjs) keep it. The skill comes from
+// the public docs repo, which keeps the CLI's ai-transform, so its lines about it are cut here; each edit must
+// match exactly once.
+const skillEdits = {
+  cc: [
+    ['contenta ai-transform <input> --prompt "..." [--output path]   # needs GEMINI_API_KEY\n', ''],
+    ['contenta ai-transform <input> --remove-background [--bg-mode white|transparent|custom --bg-color #RRGGBB]\n', ''],
+    [', a malformed profile, or no Gemini key; nothing was done)', ', or a malformed profile; nothing was done)'],
+    ["- `ai-transform` sends the image to Google and bills the user's own Gemini key; confirm before using it. `--prompt` is required unless `--remove-background` is given.\n", ''],
+    ['then output carries one, including `ai-transform` results.', 'then output carries one.'],
+  ],
+};
+const editSkill = (key, text) => (skillEdits[key] || []).reduce((t, [from, to]) => { // on LF text, as write() stores it
+  if (t.split(from).length !== 2) throw new Error(`${key} skill: expected exactly one ${JSON.stringify(from)}`);
+  return t.replace(from, () => to);
+}, text);
 
 const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text.replace(/\r\n/g, '\n'));
 };
+export function buildPlugins({ outRoot = path.join(toolsRoot, 'mcp-plugins'), log = console.log } = {}) {
 for (const app of apps) {
   const p = plugin[app.key];
   const dir = path.join(outRoot, p.name);
   const cli = app.exe.replace('.exe', '');
   const appName = app.appName || app.product; // the installed app's name where the listing name differs
+  const hidden = p.hiddenTools || [];
+  const tools = app.tools.filter((t) => !hidden.includes(t)); // what this plugin offers
+  const shown = hidden.length ? { ...app, tools } : app;
   const repo = repoName(p.name);
   const cmds = claudeInstall(p.name);
   const description = `${app.product} on your Windows PC from your AI agent: ${app.summary}. Runs locally on your files.`;
@@ -79,8 +103,16 @@ for (const app of apps) {
   for (const f of ['index.js', 'app.json', 'package.json']) {
     write(path.join(dir, 'server', f), fs.readFileSync(path.join(pkgDir, f), 'utf8'));
   }
-  writeCrlf(path.join(dir, 'server', 'launch.cmd'), launchCmd(app, cli));
-  write(path.join(dir, 'server', 'stub.ps1'), stubPs1(app, version));
+  if (hidden.length) {
+    // The Node launcher names the tools in get_started: the plugin's list, and no network note about a hidden tool.
+    const appJson = JSON.parse(fs.readFileSync(path.join(pkgDir, 'app.json'), 'utf8'));
+    appJson.tools = appJson.tools.filter((t) => !hidden.includes(t));
+    if (hidden.some((t) => (appJson.networkNote || '').includes(t))) appJson.networkNote = '';
+    write(path.join(dir, 'server', 'app.json'), JSON.stringify(appJson, null, 2) + '\n');
+    write(path.join(dir, 'server', 'tool-filter.ps1'), toolFilterPs1(app, tools));
+  }
+  writeCrlf(path.join(dir, 'server', 'launch.cmd'), launchCmd(shown, cli, undefined, { toolFilter: hidden.length > 0 }));
+  write(path.join(dir, 'server', 'stub.ps1'), stubPs1(shown, version));
   write(path.join(dir, '.mcp.json'), JSON.stringify({
     mcpServers: {
       [app.serverName]: { command: 'cmd', args: ['/c', '${CLAUDE_PLUGIN_ROOT}/server/launch.cmd'] },
@@ -94,7 +126,7 @@ for (const app of apps) {
   // The skill pre-approves only the app's own CLI (the directory holds a bare `allowed-tools: Bash`), in both
   // shells: Claude Code on Windows often uses its PowerShell tool. Space form, as the permission docs write it;
   // `<cli>.exe` is a different first word, so it gets its own rule. The grant lasts for the turn that invokes the skill.
-  const skillSrc = fs.readFileSync(path.join(docsSkills, p.skill, 'SKILL.md'), 'utf8');
+  const skillSrc = editSkill(app.key, fs.readFileSync(path.join(docsSkills, p.skill, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'));
   // Plus the plugin's own MCP server: Claude Code names its tools mcp__plugin_<plugin>_<server>__<tool>, and the
   // server-level rule covers them all, so "MCP first" costs no prompt in the skill's turn either.
   const allowed = [...[cli, `${cli}.exe`].flatMap((c) => [`Bash(${c} *)`, `PowerShell(${c} *)`]),
@@ -152,6 +184,8 @@ ${desktopWindow(appName)}
 - ${priceLine(app.key)}
 - ${trial[app.key]} ${trialTail}
 - ${afterBuyingLine(appName, cli)}
+
+${priceNotes(app.key, appName, p.name, jobCommands)}
 ${formats}${commandsList}
 ## Install
 
@@ -182,7 +216,7 @@ Client-by-client instructions: https://www.npmjs.com/package/${app.package}
 
 ## What is included
 
-- **MCP server** \`${app.serverName}\` with the tools ${app.tools.map((t) => `\`${t}\``).join(', ')}. Each tool
+- **MCP server** \`${app.serverName}\` with the tools ${tools.map((t) => `\`${t}\``).join(', ')}. Each tool
   says whether it only reads files, writes new files, may overwrite files, or uses the internet.
 - **Skill** \`${p.skill}\`: how and when the agent should use those tools and the \`${cli}\` command line.${jobCommands.length ? `\n- **Commands** in \`commands/\`: ${jobCommands.map(({ file }) => `\`${file}\``).join(', ')}.` : ''}
 
@@ -208,7 +242,7 @@ Every \`${cli}\` command, option and exit code, the JSON output and every MCP to
 
 ## Privacy
 
-${localWork[app.key].map((b) => `- ${b}`).join('\n')}
+${localWork[app.key].filter((b) => !hidden.some((t) => b.includes(t))).map((b) => `- ${b}`).join('\n')}
 - The app sends usage statistics (which tools ran, which MCP client connected, trial state) and crash reports to
   ContentaSoft, tagged with a hashed machine ID. They never contain your files; a crash report can contain a file
   name, but folder paths are removed. To turn them off, open the app and
@@ -223,7 +257,10 @@ ${localWork[app.key].map((b) => `- ${b}`).join('\n')}
   \`${cli} serve\`. Nothing is downloaded. If the app is missing, the bundled Node launcher (\`server/index.js\`, the same
   bytes as the npm package \`${app.package}\`, MIT, no dependencies; source: https://github.com/contentasoftware/mcp-launcher)
   or, without Node.js, the Windows PowerShell stub \`server/stub.ps1\` serves one tool, \`get_started\`. Neither sends
-  anything over the network.
+  anything over the network.${hidden.length ? `
+- \`launch.cmd\` runs \`${cli} serve\` and the Node launcher through \`server/tool-filter.ps1\` (Windows PowerShell). It
+  keeps the plugin to the tools listed under What is included: the tool list shows only those, and a call to any other
+  tool the app has is refused without reaching the app. Everything else passes through unchanged.` : ''}
 - While Claude Code uses the skill, it can use the plugin's MCP tools and run the app's own command-line tool in Bash or
   PowerShell without asking (\`allowed-tools: ${allowed}\`). That permission ends when you send your next message.
   Other commands follow your own Claude Code permission settings.
@@ -234,5 +271,11 @@ This plugin and the launcher are MIT-licensed (see LICENSE). ${appName} itself i
 ContentaSoft AB.
 `);
 
-  console.log(`plugin ${p.name} -> ${dir}`);
+  log(`plugin ${p.name} -> ${dir}`);
+}
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const at = process.argv.indexOf('--out');
+  buildPlugins(at > 0 ? { outRoot: path.resolve(process.argv[at + 1]) } : {});
 }

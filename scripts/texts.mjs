@@ -4,7 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const contenta = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+/**
+ * D:\Contenta\Tools: the folder above this repository that holds web/, ContentaSoft/ and docs/. In a worktree
+ * (mcp-launcher/.aiq-wt/<name>) it is further up, so look upwards for it instead of assuming the parent.
+ */
+function findToolsRoot(start) {
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, 'web', 'contenta-converter.com')) && fs.existsSync(path.join(dir, 'ContentaSoft', 'skills'))) return dir;
+    if (path.dirname(dir) === dir) return path.resolve(start, '..');
+  }
+}
+export const toolsRoot = findToolsRoot(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+const contenta = toolsRoot;
 
 /** One honest trial sentence per app, matching the app's own status command. */
 export const trial = {
@@ -99,6 +110,39 @@ export function priceLine(key) {
   const m = php.match(/'lifetime'\s*=>\s*'(\$\d+)'/);
   if (!m) throw new Error(`${key}: no 'lifetime' price in ${buyPage[key]}`);
   return `${m[1]} to buy once, or subscribe. Prices: ${attributedBuyUrl(key, 'plugin')}`;
+}
+
+/**
+ * Claude README only, under Price and trial: where the plugin's own texts and the app's tools add a line about the
+ * price or the licence, and when (the Claude directory asks for this in the listing or README, 2026-12-26). The
+ * command part is read from the generated commands; the skill part matches each app's trial guideline in its skill
+ * (ContentaSoft/skills), and the app part what the MCP results carry (trialNotice; listPriceUsd and buyUrl in
+ * newer versions). test/plugins-directory-rules.test.mjs checks it against the generated plugin.
+ */
+const skillPriceNote = {
+  cc: 'before a batch, the agent tells you how many files will come out clean and that a licence removes the watermark',
+  vr: 'before a batch, the agent tells you how many videos will come out clean and that a licence removes the watermark and the 10-minute cut',
+  aive: 'before a batch or a long job, the agent tells you how many full exports are left and that a licence removes the watermark and the 1280x720 cap',
+  cad: 'before a job that needs more conversions than you have left for free, the agent explains draft meshing for STEP/IGES/BREP parts and the trial note on exports (except FBX), and says a licence removes both',
+};
+const markedResult = {
+  cc: 'came out with the trial watermark',
+  vr: 'came out watermarked',
+  aive: 'came out watermarked or capped',
+  cad: 'came out at draft quality or with the trial note',
+};
+export function priceNotes(key, appName, pluginName, commands) {
+  if (!skillPriceNote[key]) throw new Error(`Unknown app key: ${key}`);
+  const conditional = commands.flatMap(({ file, markdown }) => {
+    const m = markdown.match(/^If the user then wants (.+?), tell them, once and plainly: /m);
+    return m ? [`\`/${pluginName}:${file.replace(/\.md$/, '')}\` adds it only if you then want ${m[1]}.`] : [];
+  });
+  return `**Lines about the price in answers.** The plugin's commands, its skill and the app's own tools can add a line about the price or the licence of ${appName} to an answer. Where and when:
+
+- Each command listed under Commands ends its answer with one line, once: what is free on this PC and the price of a licence, with a link to the prices page. It says this with or without a licence.${conditional.length ? ` ${conditional.join(' ')}` : ''} Where it applies, a command also says what the trial does to its result.
+- The skill: on the trial, ${skillPriceNote[key]}, with a link to the buy page.
+- The app: a tool result that ${markedResult[key]} carries one trial notice with the buy link (newer app versions also name the price). \`get_license_status\` returns the trial state and can include the buy link and the price.
+- With a licence, the skill and the app add none of these.`;
 }
 
 /** Developer facts per app: the schedule example, and what --json prints and the exit codes mean (one contract for all four). Match the skills. */
