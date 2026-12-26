@@ -172,7 +172,7 @@ for (const app of apps) {
   // CC only: /email-size-photos, /folder-to-one-pdf (trial albums are always marked), /open-any-file.
   if (app.key === 'cc') jobCommands.push(...ccJobCommands({ price: priceLine('cc'), freeCount: 10 }));
   // Each command carries noToolsLine (texts.mjs) after its steps; the build with the old texts takes it out again.
-  if (!foundAndPicked) for (const c of jobCommands) c.markdown = c.markdown.replace(`${noToolsLine(appName)}\n\n`, '');
+  if (!foundAndPicked) for (const c of jobCommands) c.markdown = c.markdown.replace(`${noToolsLine(app)}\n\n`, '');
   for (const { file, markdown } of jobCommands) write(path.join(dir, 'commands', file), markdown);
   const commandsList = jobCommands.length ? `
 ## Commands

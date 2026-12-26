@@ -158,7 +158,7 @@ test('build-plugins.mjs writes vr and cc commands behind their own guards, cad a
 
 for (const [key, name] of [['vr', 'VideoRecompress Studio'], ['cc', 'Contenta Converter']]) {
   test(`${key}: each command holds the no-tools fallback once, after its steps and before its price line`, () => {
-    const line = texts.noToolsLine(name);
+    const line = texts.noToolsLine(JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === key));
     for (const [file, markdown] of Object.entries(byFile(key))) {
       const text = body(markdown);
       assert.equal(count(text, line), 1, `${file}: fallback line`);

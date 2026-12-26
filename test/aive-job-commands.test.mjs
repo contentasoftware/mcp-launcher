@@ -123,7 +123,7 @@ test('build-plugins.mjs writes AIVE commands behind one aive guard', () => {
 });
 
 test('each command holds the no-tools fallback once, after its steps and before its price line', () => {
-  const line = texts.noToolsLine('AI Video Enhancer Studio');
+  const line = texts.noToolsLine(JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'aive'));
   for (const { file, markdown } of commands()) {
     const text = body(markdown);
     assert.equal(count(text, line), 1, `${file}: fallback line`);

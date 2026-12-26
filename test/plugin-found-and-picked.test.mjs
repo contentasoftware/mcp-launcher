@@ -153,10 +153,10 @@ for (const key of keys) {
 
 for (const key of keys) {
   test(`${key}: each command holds the fallback line once, before its price line, and nothing else changes`, () => {
-    assert.equal(typeof texts.noToolsLine, 'function', 'texts.mjs exports no noToolsLine(name)');
+    assert.equal(typeof texts.noToolsLine, 'function', 'texts.mjs exports no noToolsLine(app)');
     const app = appOf(key);
     const name = app.appName || app.product;
-    const line = texts.noToolsLine(name);
+    const line = texts.noToolsLine(app);
     assert.match(line, /^If none of the tools named above is in your tool list /);
     assert.match(line, /browser/);
     assert.match(line, /phone/);
@@ -164,11 +164,12 @@ for (const key of keys) {
     assert.match(line, /not installed/);
     assert.match(line, /do not pretend/i);
     assert.match(line, /`get_started`/);
-    assert.ok(!/\d/.test(line.replace(/3D/g, '')), 'no number: a free count appears once per command');
-    // The skill section it points to exists in the generated skill.
-    const heading = `## If ${name} or its tools are not available here`;
-    assert.ok(line.includes(`"${heading.slice(3)}"`), 'names the skill section');
-    assert.equal(count(skillOf(on, key), `\n${heading}\n`), 1, 'the section is in the skill');
+    // In claude.ai a command loads alone, without the skill's section, so the line carries the tagged link itself
+    // (BLD-MCP-JOB-COMMANDS-TRIAL-TRUE-AND-LINKS-1226).
+    const link = texts.withMcpAttribution(app.downloadUrl, 'plugin_command');
+    assert.equal(count(line, link), 1, 'carries the tagged download link');
+    assert.doesNotMatch(line, /skill's section/);
+    assert.ok(!/\d/.test(line.replace(link, '').replace(/3D/g, '')), 'no number: a free count appears once per command');
 
     const dir = path.join(on, pluginName[key], 'commands');
     assert.deepEqual(fs.readdirSync(dir).sort(), commandFilesOf[key]);
