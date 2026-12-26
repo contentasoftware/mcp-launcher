@@ -61,7 +61,8 @@ for (const [key, c] of Object.entries(cases)) {
       for (const t of named) assert.ok(c.allowed.includes(t), `${file}: names ${t}`);
       // Any backticked verb_noun word that looks like a tool must be a real tool of this app.
       for (const m of markdown.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
-        if (/^(get|list|detect|convert|batch|create|recompress|estimate|merge|check|read|write|run|ai|register)_/.test(m[1])) {
+        // get_started is the launcher's one tool when the app is missing (the fallback line, texts.noToolsLine).
+        if (m[1] !== 'get_started' && /^(get|list|detect|convert|batch|create|recompress|estimate|merge|check|read|write|run|ai|register)_/.test(m[1])) {
           assert.ok(tools.includes(m[1]), `${file}: unknown tool ${m[1]}`);
         }
       }
@@ -154,3 +155,15 @@ test('build-plugins.mjs writes vr and cc commands behind their own guards, cad a
     assert.equal(count(src, `${fn}(`), 1);
   }
 });
+
+for (const [key, name] of [['vr', 'VideoRecompress Studio'], ['cc', 'Contenta Converter']]) {
+  test(`${key}: each command holds the no-tools fallback once, after its steps and before its price line`, () => {
+    const line = texts.noToolsLine(name);
+    for (const [file, markdown] of Object.entries(byFile(key))) {
+      const text = body(markdown);
+      assert.equal(count(text, line), 1, `${file}: fallback line`);
+      assert.ok(text.indexOf(line) < text.indexOf(cases[key].price), `${file}: the fallback comes before the price line`);
+      assert.ok(text.lastIndexOf('\n2. ') < text.indexOf(line), `${file}: the fallback comes after the steps`);
+    }
+  });
+}

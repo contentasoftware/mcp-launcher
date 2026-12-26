@@ -47,7 +47,8 @@ test('bodies name only the five allowed tools', () => {
     assert.ok(named.length > 0, `${file}: names no tool`);
     for (const t of named) assert.ok(allowedTools.includes(t), `${file}: names ${t}`);
     for (const m of markdown.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
-      assert.ok(allowedTools.includes(m[1]) || !/^(get|list|enhance|register|batch|extract|remix|rescue)_/.test(m[1]), `${file}: unknown tool ${m[1]}`);
+      // get_started is the launcher's one tool when the app is missing (the fallback line, texts.noToolsLine).
+      assert.ok(allowedTools.includes(m[1]) || m[1] === 'get_started' || !/^(get|list|enhance|register|batch|extract|remix|rescue)_/.test(m[1]), `${file}: unknown tool ${m[1]}`);
     }
   }
 });
@@ -119,4 +120,14 @@ test('build-plugins.mjs writes AIVE commands behind one aive guard', () => {
   const guard = src.lastIndexOf("app.key === 'aive'", call);
   assert.ok(guard > 0 && call - guard < 200, 'aiveJobCommands call is not behind an app.key === \'aive\' guard');
   assert.equal(count(src, 'aiveJobCommands('), 1);
+});
+
+test('each command holds the no-tools fallback once, after its steps and before its price line', () => {
+  const line = texts.noToolsLine('AI Video Enhancer Studio');
+  for (const { file, markdown } of commands()) {
+    const text = body(markdown);
+    assert.equal(count(text, line), 1, `${file}: fallback line`);
+    assert.ok(text.indexOf(line) < text.indexOf(price), `${file}: the fallback comes before the price line`);
+    assert.ok(text.lastIndexOf('\n3. ') < text.indexOf(line), `${file}: the fallback comes after the steps`);
+  }
 });

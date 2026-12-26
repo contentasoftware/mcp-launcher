@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeCrlf, launchCmd, stubPs1, toolFilterPs1 } from './launchers.mjs';
-import { toolsRoot, trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, priceNotes, reference, withMcpAttribution, noAppSection, cadJobCommands, aiveJobCommands, vrJobCommands, ccJobCommands } from './texts.mjs';
+import { toolsRoot, trial, trialTail, afterBuyingLine, repoName, claudeInstall, askExamples, audience, desktopWindow, priceLine, developer, telemetrySwitch, localWork, cadFormats, priceNotes, reference, withMcpAttribution, noAppSection, skillDescription, listingDescription, noToolsLine, cadJobCommands, aiveJobCommands, vrJobCommands, ccJobCommands } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -63,8 +63,20 @@ const withNoAppSection = (skillName, text, section) => {
   return text.replace(running, () => `\n${section}\n${running}`);
 };
 
+// The skill's description line is texts.mjs skillDescription[key] (the situations a user is in), in place of the
+// source's; the rest of the skill stays as the source has it. Exactly one description line, or the build stops.
+const withDescription = (skillName, text, description) => {
+  if (typeof description !== 'string' || !description) throw new Error(`${skillName} skill: no skillDescription in texts.mjs`);
+  const re = /^description: .*$/m;
+  if ((text.match(/^---\n[\s\S]*?\n---\n/)?.[0].match(/^description: /gm) || []).length !== 1) throw new Error(`${skillName} skill: expected exactly one description line in its front matter`);
+  return text.replace(re, () => `description: ${description}`);
+};
+
 // noAppHandover: false builds the plugins without that section and its README bullet (the test compares the two).
-export function buildPlugins({ outRoot = path.join(toolsRoot, 'mcp-plugins'), log = console.log, noAppHandover = true } = {}) {
+// foundAndPicked: false builds them with the texts from before BLD-MCP-PLUGIN-FOUND-AND-PICKED-1226 (the source skill's
+// description, the "<product> on your Windows PC from your AI agent" listing line, commands without noToolsLine), so
+// the test can show that nothing else changes and the kill rule has the old texts at hand.
+export function buildPlugins({ outRoot = path.join(toolsRoot, 'mcp-plugins'), log = console.log, noAppHandover = true, foundAndPicked = true } = {}) {
 for (const app of apps) {
   const p = plugin[app.key];
   const dir = path.join(outRoot, p.name);
@@ -75,7 +87,7 @@ for (const app of apps) {
   const shown = hidden.length ? { ...app, tools } : app;
   const repo = repoName(p.name);
   const cmds = claudeInstall(p.name);
-  const description = `${app.product} on your Windows PC from your AI agent: ${app.summary}. Runs locally on your files.`;
+  const description = foundAndPicked ? listingDescription(app) : `${app.product} on your Windows PC from your AI agent: ${app.summary}. Runs locally on your files.`;
   const keywords = Array.isArray(app.keywords) && app.keywords.length > 0
     ? app.keywords
     : [...new Set(['windows', 'batch', 'mcp', ...app.summary.split(/[ ,/]+/).filter((w) => w.length > 3).slice(0, 5)])];
@@ -96,7 +108,7 @@ for (const app of apps) {
   write(path.join(dir, '.claude-plugin', 'marketplace.json'), JSON.stringify({
     name: repo,
     owner: { name: 'ContentaSoft AB', url: 'https://www.contenta-software.com/' },
-    description: `${app.product} for AI agents on Windows: ${app.summary}.`,
+    description: foundAndPicked ? description : `${app.product} for AI agents on Windows: ${app.summary}.`,
     plugins: [{
       name: p.name,
       source: './',
@@ -143,7 +155,8 @@ for (const app of apps) {
     `mcp__plugin_${p.name}_${app.serverName}`].join(' ');
   const narrowed = skillSrc.replace(/^allowed-tools:\s*Bash\s*$/m, `allowed-tools: ${allowed}`);
   if (narrowed === skillSrc) throw new Error(`${p.skill}: no 'allowed-tools: Bash' line to narrow`);
-  write(path.join(dir, 'skills', p.skill, 'SKILL.md'), noAppHandover ? withNoAppSection(p.skill, narrowed, noAppSection(app)) : narrowed);
+  const described = foundAndPicked ? withDescription(p.skill, narrowed, skillDescription[app.key]) : narrowed;
+  write(path.join(dir, 'skills', p.skill, 'SKILL.md'), noAppHandover ? withNoAppSection(p.skill, described, noAppSection(app)) : described);
   write(path.join(dir, 'LICENSE'), license);
   // The Claude directory's scanner refuses any line-ending rule other than eol=lf ("*.cmd text
   // eol=crlf" kept every version since 1.0.3 from being fetched). launch.cmd is written CRLF by
@@ -158,6 +171,8 @@ for (const app of apps) {
   if (app.key === 'vr') jobCommands.push(...vrJobCommands({ price: priceLine('vr'), freeCount: 10 }));
   // CC only: /email-size-photos, /folder-to-one-pdf (trial albums are always marked), /open-any-file.
   if (app.key === 'cc') jobCommands.push(...ccJobCommands({ price: priceLine('cc'), freeCount: 10 }));
+  // Each command carries noToolsLine (texts.mjs) after its steps; the build with the old texts takes it out again.
+  if (!foundAndPicked) for (const c of jobCommands) c.markdown = c.markdown.replace(`${noToolsLine(appName)}\n\n`, '');
   for (const { file, markdown } of jobCommands) write(path.join(dir, 'commands', file), markdown);
   const commandsList = jobCommands.length ? `
 ## Commands

@@ -283,6 +283,40 @@ export const cadFormats = {
   native: 'SolidWorks (.sldprt, .sldasm), Fusion (.f3d), Inventor (.ipt, .iam), Creo (.prt), CATIA (.CATPart), Parasolid (.x_t) and ACIS (.sat) files do not open directly. Export the part or assembly as STEP from your CAD program, then convert the STEP file.',
 };
 
+/**
+ * The generated plugin skill's description (front matter), in place of the public docs repo's: one sentence of what
+ * it does, then the situations a user is in, in their words ("Use when the user asks to ..."), as CAD 1.0.3's text did
+ * when its "Suggested in chat" row grew (BLD-MCP-PLUGIN-FOUND-AND-PICKED-1226; kill rule: CAD under 1,000 suggested
+ * installs in 30 days means back to the 1.0.3 texts). One line, 300-700 characters, a plain YAML value (no ": " or
+ * " #"), only features of the released app (apps.json tools and the committed skill), ending "Windows 10/11 only.".
+ */
+export const skillDescription = {
+  cad: 'Convert, inspect and prepare 3D CAD and mesh files on the user\'s own Windows PC with 3D CAD Converter (the cadconvert command line and this plugin\'s MCP tools). Use when the user asks to convert STEP, IGES or BREP to STL, 3MF, GLB, OBJ or STEP for a customer or a supplier, make a small GLB to show a model on a web page, get an STL ready to 3D print at the right mesh quality, change the units or the up axis, find out what is in a 3D file (its parts, its size in mm, a picture of it), or convert a whole folder of parts at once. Windows 10/11 only.',
+  aive: 'Restore and enhance videos on the user\'s own Windows PC with AI Video Enhancer Studio (the aivideoenhancer command line and this plugin\'s MCP tools). Use when the user asks to clean up old VHS, Video8, Hi8 or MiniDV tapes or camcorder footage, steady a shaky phone, GoPro or drone clip, fix noisy or interlaced video, upscale a low-resolution video, raise the frame rate to 30 or 60 fps for smoother motion, or see a before/after video of the result. It runs on any Windows PC, and AI upscaling uses an NVIDIA RTX graphics card. Windows 10/11 only.',
+  vr: 'Shrink and re-encode videos on the user\'s own Windows PC with VideoRecompress Studio (the videorecompress command line and this plugin\'s MCP tools). Use when the user asks to make a video that is too big to send small enough for WhatsApp, Discord or email, free up the space taken by a folder of phone, drone, dashcam or screen-recording videos, convert videos to H.265/HEVC or AV1, find out how much smaller a video would get before compressing it, or compress a whole folder at once. Windows 10/11 only.',
+  cc: 'Convert, resize and watermark photos and images on the user\'s own Windows PC with Contenta Converter (the contenta command line and this plugin\'s MCP tools). Use when the user asks to turn camera RAW or iPhone HEIC photos into JPG, resize product photos for a shop such as Amazon, Etsy or eBay, make photos small enough to send by email, add a text watermark, put a folder of photos or scans into one PDF, open an old or unusual image file that nothing else opens (PSD, TIFF, AVIF, JPEG XL and 100+ other formats), or convert a whole folder at once. Windows 10/11 only.',
+};
+
+/**
+ * The listing line (plugin.json and marketplace.json): the app's registryDescription from apps.json, which starts
+ * with a verb, plus " Runs on your own PC." where the whole fits 160 characters.
+ */
+export function listingDescription(app) {
+  const base = app.registryDescription;
+  if (!/^[A-Z][a-z]+/.test(base || '')) throw new Error(`${app.key}: registryDescription must start with a verb`);
+  const withTail = `${base.replace(/\.?$/, '.')} Runs on your own PC.`;
+  return withTail.length <= 160 ? withTail : base;
+}
+
+/**
+ * The one line each job command gains after its steps: in a chat where its tools are missing (claude.ai in a browser
+ * or on a phone, where a command loads as a skill and the local server is ignored; a Mac; the app not installed) the
+ * agent must not pretend; the launcher's `get_started` helps on a Windows PC without the app, and the skill's no-app
+ * section (noAppSection) everywhere else. No number in it: each command says its free count once.
+ */
+export const noToolsLine = (name) =>
+  `If none of the tools named above is in your tool list (a chat in a browser or on a phone, a Mac, or ${name} not installed), do not pretend that ${name} ran: call \`get_started\` if it is in the list, otherwise follow the skill's section "If ${name} or its tools are not available here".`;
+
 /** The plugin's marketplace is the plugin's own repository, so the marketplace name is the repository name. */
 export const repoName = (pluginName) => `${pluginName}-plugin`;
 
@@ -300,10 +334,7 @@ export function claudeInstall(pluginName) {
  */
 export function cadJobCommands({ price, freeCount }) {
   const offer = `Your first ${freeCount} conversions on this PC are free at full quality; after that a licence is ${String(price).replace(/\.$/, '')}.`;
-  const cmd = (file, description, hint, lines) => ({
-    file,
-    markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${lines.join('\n')}\n`,
-  });
+  const cmd = (file, description, hint, lines) => jobCmd(file, description, hint, lines, '3D CAD Converter');
   return [
     cmd('printable-stl.md', 'Make this STEP printable (STL)', '<STEP/IGES file or folder>', [
       'Make $ARGUMENTS ready for a 3D printer.',
@@ -346,10 +377,7 @@ export function cadJobCommands({ price, freeCount }) {
 export function aiveJobCommands({ price, freeExports }) {
   const p = String(price).replace(/\.$/, '');
   const offer = `Your first ${freeExports} full exports on this PC are free, clean and full resolution, and 10-second clips stay free; after that a licence is ${p}${/https?:\/\/\S+$/.test(p) ? '' : '.'}`;
-  const cmd = (file, description, hint, lines) => ({
-    file,
-    markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${lines.join('\n')}\n`,
-  });
+  const cmd = (file, description, hint, lines) => jobCmd(file, description, hint, lines, 'AI Video Enhancer Studio');
   const clipStart = 'with `clip` set to about a third of the duration in seconds (0 for a video shorter than 30 seconds)';
   return [
     cmd('rescue-old-tape.md', 'Rescue an old tape (free 10-second before/after first)', '<captured VHS, Video8, Hi8 or MiniDV video>', [
@@ -392,10 +420,16 @@ const licenceIs = (price) => {
   const p = String(price).replace(/\.$/, '');
   return `A licence is ${p}${/https?:\/\/\S+$/.test(p) ? '' : '.'}`;
 };
-const jobCmd = (file, description, hint, lines) => ({
-  file,
-  markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${lines.join('\n')}\n`,
-});
+/** A job command file; noToolsLine(name) goes in its own paragraph directly after the last numbered step. */
+function jobCmd(file, description, hint, lines, name) {
+  const last = lines.reduce((at, l, i) => (/^\d+\. /.test(l) ? i : at), -1);
+  if (last < 0) throw new Error(`${file}: no numbered step`);
+  const withFallback = [...lines.slice(0, last + 1), '', noToolsLine(name), ...lines.slice(last + 1)];
+  return {
+    file,
+    markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${withFallback.join('\n')}\n`,
+  };
+}
 
 /**
  * VR only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
@@ -415,7 +449,7 @@ export function vrJobCommands({ price, freeCount }) {
       '5. Report the size before (inputSize) and after (outputSize) in MB, and where the new file is (outputPath). If it is still over the limit, say so plainly; do not call it a success.',
       '',
       `Then tell the user, once and plainly: ${offer}`,
-    ]),
+    ], 'VideoRecompress Studio'),
     jobCmd('free-up-space.md', 'Shrink a folder of videos and show the space saved', '<folder of videos>', [
       'Shrink the videos in $ARGUMENTS and show how much space comes back. Estimate first; touch nothing until the user agrees.',
       '',
@@ -425,7 +459,7 @@ export function vrJobCommands({ price, freeCount }) {
       '4. Report the total space saved: the size of the source videos minus the size of the new files listed in `outputs` (`get_file_info` gives a file size). Say how many videos were done and name any that failed.',
       '',
       `Then tell the user, once and plainly: ${offer}`,
-    ]),
+    ], 'VideoRecompress Studio'),
     jobCmd('whats-in-this-video.md', 'Show me what is in this video', '<video file>', [
       'Show the user what $ARGUMENTS is, without changing it.',
       '',
@@ -435,7 +469,7 @@ export function vrJobCommands({ price, freeCount }) {
       '',
       'This only reads the file, so it does not use a free file.',
       `If the user then wants a smaller copy, tell them, once and plainly: ${offer}`,
-    ]),
+    ], 'VideoRecompress Studio'),
   ];
 }
 
@@ -455,7 +489,7 @@ export function ccJobCommands({ price, freeCount }) {
       '2. Report each new file and its size, the total size of the set, and where the folder is. If budgetMet is false for a photo, say which one is still over the size.',
       '',
       `Then tell the user, once and plainly: ${offer}`,
-    ]),
+    ], 'Contenta Converter'),
     jobCmd('folder-to-one-pdf.md', 'Turn a folder of photos or scans into one PDF', '<folder of images>', [
       'Put the images in $ARGUMENTS into one PDF.',
       '',
@@ -465,7 +499,7 @@ export function ccJobCommands({ price, freeCount }) {
       '',
       'Say plainly, before running it on the trial: a PDF album made on the trial is always marked, even while free outputs are left. `get_license_status` shows whether this PC has a licence.',
       `Then tell the user, once and plainly: ${offer}`,
-    ]),
+    ], 'Contenta Converter'),
     jobCmd('open-any-file.md', 'Open a file nothing else opens', '<image file>', [
       'Find out what $ARGUMENTS is and turn it into a picture the user can open anywhere.',
       '',
@@ -475,6 +509,6 @@ export function ccJobCommands({ price, freeCount }) {
       '4. Convert only when the user says yes: call `convert_image` with `input_path` set to the file and format `jpg` or format `png`. Write next to the source unless the user named another place, and say where the copy is.',
       '',
       `Then tell the user, once and plainly: ${offer}`,
-    ]),
+    ], 'Contenta Converter'),
   ];
 }

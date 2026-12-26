@@ -107,3 +107,13 @@ test('build-plugins.mjs writes commands only for the cad plugin', () => {
   assert.match(src, /path\.join\(dir, 'commands', file\)/);
   assert.equal(count(src, 'cadJobCommands('), 1);
 });
+
+test('each command holds the no-tools fallback once, after its steps and before its price line', () => {
+  const line = texts.noToolsLine('3D CAD Converter');
+  for (const { file, markdown } of commands()) {
+    const text = body(markdown);
+    assert.equal(count(text, line), 1, `${file}: fallback line`);
+    assert.ok(text.indexOf(line) < text.indexOf(price), `${file}: the fallback comes before the price line`);
+    assert.ok(text.lastIndexOf('\n3. ') < text.indexOf(line), `${file}: the fallback comes after the steps`);
+  }
+});
