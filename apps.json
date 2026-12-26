@@ -85,7 +85,7 @@
       "serverName": "ai-video-enhancer",
       "product": "AI Video Enhancer Studio",
       "summary": "stabilizing, denoising, old-tape restoration, upscaling and frame-rate conversion of videos on any Windows PC (NVIDIA RTX for AI upscaling)",
-      "registryDescription": "Restore old tapes, stabilize, denoise and upscale videos locally on any Windows PC (NVIDIA RTX for AI upscaling)",
+      "registryDescription": "Restore tapes, stabilize, denoise and upscale video on any Windows PC (NVIDIA RTX for AI upscaling)",
       "keywords": [
         "mcp",
         "mcp-server",

@@ -1,7 +1,7 @@
 {
   "name": "@contentasoft/ai-video-enhancer-mcp",
   "version": "1.0.13",
-  "description": "MCP server for AI Video Enhancer Studio — Restore old tapes, stabilize, denoise and upscale videos locally on any Windows PC (NVIDIA RTX for AI upscaling)",
+  "description": "MCP server for AI Video Enhancer Studio — Restore tapes, stabilize, denoise and upscale video on any Windows PC (NVIDIA RTX for AI upscaling)",
   "mcpName": "com.contenta-software/ai-video-enhancer",
   "bin": {
     "ai-video-enhancer-mcp": "index.js"

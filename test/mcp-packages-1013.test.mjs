@@ -41,6 +41,7 @@ test('all four @contentasoft/*-mcp package.json and registry server.json manifes
 
     const reg = readJson(regPath);
     assert.equal(reg.version, TARGET_VERSION, `registry/${item.key}.server.json version must be 1.0.13`);
+    assert.match(reg.description, /^.{1,100}$/u, `registry/${item.key}.server.json description: the MCP registry refuses more than 100 characters`);
     assert.equal(reg.packages?.[0]?.identifier, item.name, `registry/${item.key}.server.json package identifier`);
     assert.equal(reg.packages?.[0]?.version, TARGET_VERSION, `registry/${item.key}.server.json package version must be 1.0.13`);
 
