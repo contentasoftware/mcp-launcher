@@ -1,4 +1,4 @@
-// One approved line from "app missing" to "tools in this chat" (BLD-MCP-GET-STARTED-ONE-LINE-INSTALL-1226).
+// One approved line from "app missing" to server hand-over (BLD-MCP-GET-STARTED-ONE-LINE-INSTALL-1226).
 // Claude's plugin directory checks hold or refuse a plugin whose MCP server script fetches or installs code
 // (https://claude.com/docs/plugins/pre-submission-checklist.md: "ask people ... to install it"), so neither the
 // Node launcher (src/launcher.js) nor the PowerShell stub (stub.ps1, served when Node.js is missing) installs
@@ -36,7 +36,7 @@ const onWindows = process.platform === 'win32';
 
 const storeIds = { cc: 'XP9LW30VP3QWJN', vr: 'XPFD8TK4Q1S8KL', aive: 'XP9K52T0JDGBMG', cad: 'XPFFX7DPP437CL' };
 const approvedLine = (id) => `winget install --id ${id} --exact --source msstore --accept-package-agreements --accept-source-agreements`;
-const approvedSentence = (name) => `This is one command for you to approve: winget, the package manager that comes with Windows 10 and 11, installs ${name} from the Microsoft Store listing, which downloads ContentaSoft's signed installer. Running it also accepts the terms of the Store and of the app. Nothing is installed until you run it.`;
+const approvedSentence = (name) => `This is one command for you to approve: winget asks the Microsoft Store to install ${name}. The command includes options to accept the Store and app terms. Nothing is installed until you run it.`;
 const coworkSentence = 'In Cowork, paste the line into the Run box (Windows key + R) yourself: commands I run there do not reach your PC.';
 
 /** The launcher as build.mjs packages it for one app (index.js beside app.json and package.json); `edit` changes app.json. */
@@ -307,7 +307,7 @@ test('stub.ps1: looks for the app on every get_started and, once it is there, ha
     await c.until(4);
     assert.equal(c.lines[2].id, 3);
     assert.equal(c.lines[2].result.content[0].text, L.getStartedText('win32', null, c.exe, true), 'the Node launcher\'s hand-over text');
-    assert.match(c.lines[2].result.content[0].text, /available in this chat now/);
+    assert.match(c.lines[2].result.content[0].text, /in Cowork always start a new session/);
     assert.deepEqual(c.lines[3], listChanged);
 
     c.send({ jsonrpc: '2.0', id: 4, method: 'tools/list' });
@@ -340,13 +340,13 @@ test('stub.ps1: requests sent right behind get_started are answered once, in ord
     c.end();
     assert.equal(await c.exited, 0, c.stderr());
     assert.deepEqual(c.lines.map((l) => l.id ?? l.method), [1, 2, 'notifications/tools/list_changed', 3, 4]);
-    assert.match(c.lines[1].result.content[0].text, /is now installed/);
+    assert.match(c.lines[1].result.content[0].text, /The app is installed/);
     assert.deepEqual(c.lines[3].result.tools.map((t) => t.name), ['convert_cad']);
     assert.equal(JSON.parse(c.lines[4].result.content[0].text).tool, 'convert_cad');
   } finally { c.kill(); }
 });
 
-test('stub.ps1: an app that cannot be started gives the Node launcher\'s plain "reconnect or restart" text', { skip: !onWindows }, async () => {
+test('stub.ps1: an app that cannot be started gives the Node launcher\'s connection warning', { skip: !onWindows }, async () => {
   const { app, L } = load('cad');
   const c = startStub(app);
   try {
@@ -357,7 +357,7 @@ test('stub.ps1: an app that cannot be started gives the Node launcher\'s plain "
     await c.until(3);
     const text = c.lines[1].result.content[0].text;
     assert.equal(text, L.getStartedText('win32', null, c.exe));
-    assert.match(text, /Reconnect this MCP server or restart the AI client/);
+    assert.match(text, /has not connected/);
     assert.deepEqual(c.lines[2].result.tools.map((t) => t.name), ['get_started'], 'the stub is still serving');
     c.end();
     assert.equal(await c.exited, 0, c.stderr());
@@ -422,7 +422,7 @@ test('Node launcher, whole flow: the line first, then the next get_started start
   await handedOver;
   assert.deepEqual(started, [exe], 'the only start is the app, for "serve"');
   const answer = out.find((m) => m.id === 3).result.content[0].text;
-  assert.match(answer, /available in this chat now/);
+  assert.match(answer, /in Cowork always start a new session/);
   assert.doesNotMatch(answer, /winget/);
   assert.ok(out.some((m) => m.method === 'notifications/tools/list_changed'));
 });

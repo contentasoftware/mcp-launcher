@@ -309,7 +309,7 @@ test('cc: an app installed during the session (Node launcher hand-over) is filte
     install(exe);
     p.send(call(3, 'get_started'));
     await p.until(5); // the get_started answer and notifications/tools/list_changed
-    assert.match(byId(p.lines, 3).result.content[0].text, /now installed/);
+    assert.match(byId(p.lines, 3).result.content[0].text, /The app is installed/);
     assert.doesNotMatch(byId(p.lines, 3).result.content[0].text, /ai_transform/);
     p.send({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, call(5, hidden), call(6, 'batch_convert'));
     await p.until(8);

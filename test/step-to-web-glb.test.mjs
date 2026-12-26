@@ -123,6 +123,7 @@ test('stdio stub returns get_started with the CAD download URL when CAD is not i
   const { version, cad } = readCad();
   const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'step-to-web-glb-empty-'));
   const env = {
+    CONTENTA_INTERNAL: '1',
     SystemRoot: process.env.SystemRoot || 'C:\\Windows',
     LOCALAPPDATA: emptyDir,
     APPDATA: emptyDir,

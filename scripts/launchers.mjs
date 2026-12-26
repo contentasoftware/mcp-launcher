@@ -238,7 +238,7 @@ function installCommand(app) {
 function stubTexts(app) {
   const utm = (url) => url + (url.includes('?') ? '&' : '?') + 'utm_source=mcp&utm_medium=agent&utm_campaign=launcher';
   const tools = app.tools.join(', ');
-  const licence = `After buying, the licence key arrives by email. Once the app is installed and this server has reconnected, you can call register_license with the purchase email and key in this chat. The user can also enter them on the app's Register page or run ${app.exe.replace('.exe', '')} register <email> <key> in a terminal.`;
+  const licence = `After buying, the licence key arrives by email. If register_license is listed, you can call register_license with the purchase email and key in this chat. The user can also enter them on the app's Register page or run ${app.exe.replace('.exe', '')} register <email> <key> in a terminal.`;
   const trial = launcherTrialText(app.key);
   const line = installCommand(app);
   const missing = [
@@ -252,9 +252,9 @@ function stubTexts(app) {
       '',
       `  ${line}`,
       '',
-      'This is one command for you to approve: winget, the package manager that comes with Windows 10 and 11, ' +
-        `installs ${app.appName || app.product} from the Microsoft Store listing, which downloads ContentaSoft's signed installer. ` +
-        'Running it also accepts the terms of the Store and of the app. Nothing is installed until you run it.',
+      'Windows may ask you to accept the Store terms, and may ask for a Microsoft account. If it does and you prefer not to, use the download page instead.',
+      `This is one command for you to approve: winget asks the Microsoft Store to install ${app.appName || app.product}. ` +
+        'The command includes options to accept the Store and app terms. Nothing is installed until you run it.',
       'In Cowork, paste the line into the Run box (Windows key + R) yourself: commands I run there do not reach your PC.',
       '',
       'Or by hand:',
@@ -263,17 +263,16 @@ function stubTexts(app) {
     '2. Run the installer. It installs for the current user and needs no administrator rights. The setup file is small and downloads the app itself (up to about 250 MB); ' +
       'if SmartScreen or an antivirus blocks it, or the download stalls, the same page has an offline installer.',
     '',
-    "Then call get_started again when it is installed: this server then starts the app's own MCP server with the tools above. " +
-      'If they do not appear, reconnect this MCP server or restart the AI client.',
+    'Then call get_started again when it is installed.',
     '',
     licence,
   ].join('\n');
+  const installedAdvice = 'The app is installed. If its tools do not appear, start a new session; in Cowork always start a new session.';
+  const details = `${app.product} ({exe})\nTools: ${tools}\n\n${licence}`;
   return {
     missing,
-    handedOver: `${app.product} is now installed ({exe}) and its tools (${tools}) are available in this chat now. ` +
-      `No need to download it again. If the tools do not appear, reconnect this MCP server or restart the AI client.\n\n${licence}`,
-    installed: `${app.product} is now installed ({exe}). Reconnect this MCP server or restart the AI client; ` +
-      `its tools (${tools}) then become available. No need to download it again.\n\n${licence}`,
+    handedOver: `${installedAdvice}\n${details}`,
+    installed: `${installedAdvice}\nThe launcher has not connected to the app's MCP server.\n${details}`,
   };
 }
 
@@ -291,8 +290,8 @@ function psString(text) {
  * Windows PowerShell 5.1 MCP stub, run by launch.cmd when the app is missing and Node.js is too. It serves get_started
  * with the Node launcher's texts and looks for the app again on every call; once the app is there it starts
  * "<exe> serve" (through tool-filter.ps1 when the plugin has one, as launch.cmd does), replays the client's
- * initialize, answers get_started, sends notifications/tools/list_changed and passes the connection through, so no
- * restart is needed. If that fails it says the app is installed and that a reconnect or restart brings the tools.
+ * initialize, answers get_started, sends notifications/tools/list_changed and passes the connection through.
+ * The client decides when to refresh its tool list.
  * It never runs the install line; it only shows it.
  */
 export function stubPs1(app, version, host = 'Claude Code plugin') {

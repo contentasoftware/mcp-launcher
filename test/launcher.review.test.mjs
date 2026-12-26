@@ -107,7 +107,7 @@ test('exit code: the app code is forwarded, a signal becomes 128+n', () => {
 // ── processes ───────────────────────────────────────────────────────────────────
 
 const runLauncher = (env, input, cwd) => new Promise((resolve) => {
-  const child = spawn(process.execPath, [path.join(pkgDir, 'index.js')], { env: { SystemRoot: process.env.SystemRoot, ...env }, cwd });
+  const child = spawn(process.execPath, [path.join(pkgDir, 'index.js')], { env: { SystemRoot: process.env.SystemRoot, CONTENTA_INTERNAL: '1', ...env }, cwd });
   let out = '';
   let errOut = '';
   child.stdout.setEncoding('utf8').on('data', (d) => { out += d; });

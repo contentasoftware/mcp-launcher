@@ -95,6 +95,7 @@ const PACKAGES = [
 async function callMissingAppStub(pkgDir) {
   const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcpl-free-facts-'));
   const env = {
+    CONTENTA_INTERNAL: '1',
     SystemRoot: process.env.SystemRoot || 'C:\\Windows',
     LOCALAPPDATA: emptyDir,
     APPDATA: emptyDir,
@@ -201,7 +202,7 @@ test('non-Windows, cannot-start, and newly-installed texts stay unchanged withou
 
       for (const handedOver of [false, true]) {
         const installed = mod.getStartedText('win32', null, 'C:\\x\\app.exe', handedOver);
-        assert.match(installed, /is now installed/);
+        assert.match(installed, /The app is installed/);
         assert.ok(!installed.includes(wantTrial), `${spec.dir} newly-installed text must not include trial text`);
         assert.doesNotMatch(installed, /no end date/i);
       }

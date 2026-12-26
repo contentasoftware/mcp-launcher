@@ -94,8 +94,8 @@ test('stub: get_started sees an install made after start', () => {
   const exe = 'C:\\Users\\u\\AppData\\Local\\Programs\\ContentaConverter\\contenta.exe';
   const session = L.newSession('win32', null, () => [exe]);
   const text = getStarted(session);
-  assert.ok(text.includes('is now installed (' + exe + ')'), text);
-  assert.match(text, /Reconnect this MCP server/);
+  assert.ok(text.includes('(' + exe + ')'), text);
+  assert.match(text, /The app is installed\. If its tools do not appear, start a new session/);
   assert.match(text, /convert_image/);
   assertRegistration(text);
   assert.doesNotMatch(text, /is not installed|download\.php/);
@@ -138,7 +138,7 @@ test('stub: notifications get nothing, ping gets {}, batches get arrays, garbage
 test('end to end: with no app installed the process serves the stub over stdio', async () => {
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'mcpl-'));
   const child = spawn(process.execPath, [path.join(pkgDir, 'index.js')], {
-    env: { SystemRoot: process.env.SystemRoot, LOCALAPPDATA: empty, PATH: empty, ProgramFiles: empty },
+    env: { SystemRoot: process.env.SystemRoot, CONTENTA_INTERNAL: '1', LOCALAPPDATA: empty, PATH: empty, ProgramFiles: empty },
   });
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
@@ -190,7 +190,7 @@ function startWithoutApp(serveScript) {
   const exe = path.join(dir, 'app', 'contenta.exe');
   const child = spawn(process.execPath, [path.join(pkgDir, 'index.js')], {
     cwd: dir,
-    env: { SystemRoot: process.env.SystemRoot, LOCALAPPDATA: empty, PATH: empty, ProgramFiles: empty, CONTENTASOFT_CC_EXE: exe },
+    env: { SystemRoot: process.env.SystemRoot, CONTENTA_INTERNAL: '1', LOCALAPPDATA: empty, PATH: empty, ProgramFiles: empty, CONTENTASOFT_CC_EXE: exe },
   });
   const lines = [];
   let buf = '';
@@ -246,9 +246,9 @@ test("stub: after an install the app's tools answer on the same connection", { s
     await c.until(4);
     assert.equal(c.lines[2].id, 3);
     const text = c.lines[2].result.content[0].text;
-    assert.ok(text.includes('is now installed (' + c.exe + ')'), text);
-    assert.match(text, /available in this chat/);
-    assert.match(text, /If the tools do not appear, reconnect this MCP server/);
+    assert.ok(text.includes('(' + c.exe + ')'), text);
+    assert.match(text, /The app is installed\. If its tools do not appear, start a new session/);
+    assert.doesNotMatch(text, /has not connected/);
     assert.doesNotMatch(text, /is not installed|download\.php/);
     assertRegistration(text);
     assert.deepEqual(c.lines[3], listChanged);
@@ -289,7 +289,7 @@ test('stub: requests sent right behind get_started are answered once, in order, 
     c.end();
     assert.equal(await c.exited, 0);
     assert.deepEqual(c.lines.map((l) => l.id ?? l.method), [1, 2, 'notifications/tools/list_changed', 3, 4]);
-    assert.match(c.lines[1].result.content[0].text, /is now installed/);
+    assert.match(c.lines[1].result.content[0].text, /The app is installed/);
     assert.deepEqual(c.lines[3].result.tools.map((t) => t.name), ['convert_cad']);
     assert.equal(JSON.parse(c.lines[4].result.content[0].text).tool, 'convert_cad');
   } finally { c.kill(); }
@@ -299,7 +299,7 @@ for (const [name, bogus, script] of [
   ['cannot be started', true, ''],
   ['exits before answering initialize', false, 'process.exit(2);'],
 ]) {
-  test(`stub: an installed app that ${name} leaves get_started with the reconnect text`, { skip: process.platform !== 'win32' }, async () => {
+  test(`stub: an installed app that ${name} leaves get_started with the connection warning`, { skip: process.platform !== 'win32' }, async () => {
     const c = startWithoutApp(script);
     try {
       c.send(initRequest, initialized);
@@ -310,7 +310,7 @@ for (const [name, bogus, script] of [
       assert.deepEqual(c.lines.map((l) => l.id), [1, 2, 3]);
       const text = c.lines[1].result.content[0].text;
       assert.equal(text, L.getStartedText('win32', null, c.exe));
-      assert.match(text, /Reconnect this MCP server or restart the AI client/);
+      assert.match(text, /has not connected/);
       assert.doesNotMatch(text, /available in this chat/);
       assert.deepEqual(c.lines[2].result.tools.map((t) => t.name), ['get_started']);
       c.end();
@@ -339,8 +339,8 @@ test('stub: a batched get_started after an install hands over and answers the ba
     assert.deepEqual(c.lines[1][0].result, {});
     for (const r of c.lines[1].slice(1)) {
       const text = r.result.content[0].text;
-      assert.ok(text.includes('is now installed (' + c.exe + ')'), text);
-      assert.match(text, /available in this chat/);
+      assert.ok(text.includes('(' + c.exe + ')'), text);
+      assert.match(text, /The app is installed\. If its tools do not appear, start a new session/);
       assert.doesNotMatch(text, /is not installed|download\.php/);
     }
     assert.deepEqual(c.lines[2], listChanged);
@@ -365,7 +365,7 @@ test('stub: a batched get_started after an install hands over and answers the ba
   } finally { c.kill(); }
 });
 
-test('stub: a batched get_started for an app that cannot be started keeps the stub and the reconnect text', { skip: process.platform !== 'win32' }, async () => {
+test('stub: a batched get_started for an app that cannot be started keeps the stub and the connection warning', { skip: process.platform !== 'win32' }, async () => {
   const c = startWithoutApp('');
   try {
     c.send(oldInitRequest, initialized);

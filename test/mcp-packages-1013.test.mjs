@@ -200,6 +200,7 @@ test('packages/rescue-old-tape/index.js uses safe arg-array execution (no shell 
 test('packages/rescue-old-tape CLI prints winget and UTM landing URL when AIVE is not installed', () => {
   const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rescue-old-tape-empty-'));
   const env = {
+    CONTENTA_INTERNAL: '1',
     SystemRoot: process.env.SystemRoot || 'C:\\Windows',
     LOCALAPPDATA: emptyDir,
     APPDATA: emptyDir,
@@ -228,6 +229,7 @@ test('packages/rescue-old-tape CLI prints winget and UTM landing URL when AIVE i
 test('packages/rescue-old-tape --mcp stub returns get_started with winget and UTM landing URL when AIVE is missing', async () => {
   const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rescue-old-tape-mcp-empty-'));
   const env = {
+    CONTENTA_INTERNAL: '1',
     SystemRoot: process.env.SystemRoot || 'C:\\Windows',
     LOCALAPPDATA: emptyDir,
     APPDATA: emptyDir,
