@@ -171,8 +171,8 @@ export function claudeInstall(pluginName) {
 
 /**
  * CAD only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only tools
- * the CAD MCP server has had since 1.2.5, plus web_ready_glb and print_ready_stl (one call, 2026-12-25) with
- * convert_cad fallbacks for an app without them, and says the free count and the price once, in plain words.
+ * the CAD MCP server has had since 1.2.5, plus web_ready_glb (one call, 2026-12-25) with a convert_cad
+ * fallback for an app without it, and says the free count and the price once, in plain words.
  * `price` is priceLine('cad'); `freeCount` is the full-quality free conversions per PC (see trial.cad).
  */
 export function cadJobCommands({ price, freeCount }) {
@@ -185,7 +185,7 @@ export function cadJobCommands({ price, freeCount }) {
     cmd('printable-stl.md', 'Make this STEP printable (STL)', '<STEP/IGES file or folder>', [
       'Make $ARGUMENTS ready for a 3D printer.',
       '',
-      '1. For one file, call `print_ready_stl` with `input_path` set to the file and optional `printer` (`fdm` or `resin`, default `fdm`). Write the STL next to the source (or pass `output_path` if the user named another place). If `print_ready_stl` is not in this server\'s tool list (an older app), call `convert_cad` instead with `input_path` set to the file, format `stl`, quality `fine`, up_axis `z`, units `mm` and `output_dir` next to the source (unless the user named another place).',
+      '1. For one file, call `convert_cad` with `input_path` set to the file, format `stl`, quality `fine`, up_axis `z`, units `mm` and `output_dir` next to the source (unless the user named another place).',
       '2. For a folder, call `batch_convert_cad` with `input_dir` set to the folder and format `stl`, quality `fine`, up_axis `z` and units `mm`.',
       '3. Tell the user where each STL was written, its triangle count and its file size. If a file failed, say which one and why, in one line.',
       '',

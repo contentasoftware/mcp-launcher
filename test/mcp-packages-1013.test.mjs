@@ -49,12 +49,18 @@ test('all four @contentasoft/*-mcp package.json and registry server.json manifes
   }
 });
 
-test('cad-converter-mcp README and app.json accurately document web_ready_glb (CAD 1.2.6+)', () => {
+test('cad-converter-mcp README and app.json accurately document web_ready_glb (CAD 1.2.6+) and omit unshipped print_ready_stl', () => {
   const cadDir = path.join(root, 'packages', 'cad-converter-mcp');
+  const appsDoc = readJson(path.join(root, 'apps.json'));
+  const cadEntry = appsDoc.apps.find((a) => a.key === 'cad');
   const app = readJson(path.join(cadDir, 'app.json'));
   const readme = fs.readFileSync(path.join(cadDir, 'README.md'), 'utf8');
 
   assert.ok(app.tools.includes('web_ready_glb'), 'cad app.json must include web_ready_glb');
+  assert.ok(cadEntry.tools.includes('web_ready_glb'), 'apps.json cad.tools must include web_ready_glb');
+  assert.ok(!cadEntry.tools.includes('print_ready_stl'), 'apps.json cad.tools must not include print_ready_stl');
+  assert.ok(!app.tools.includes('print_ready_stl'), 'cad app.json must not include print_ready_stl');
+  assert.doesNotMatch(readme, /print_ready_stl/, 'cad README must not reference print_ready_stl');
   assert.match(readme, /web_ready_glb/);
   assert.match(readme, /1\.2\.6\+/);
   assert.match(readme, /max_mb/);
@@ -77,6 +83,7 @@ test('ai-video-enhancer-mcp README and app.json document rescue_old_tape on any 
   assert.match(readme, /H\.264/i);
   assert.match(readme, /any Windows PC/i);
   assert.match(readme, /NVIDIA RTX.*required.*upscal/i);
+  assert.doesNotMatch(readme, /@contentasoft\/rescue-old-tape/, 'aive README must not reference unshipped @contentasoft/rescue-old-tape');
   assert.doesNotMatch(readme, /\$\d/, 'aive README must not hardcode dollar prices');
 });
 

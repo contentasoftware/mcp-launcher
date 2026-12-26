@@ -17,7 +17,6 @@
   "tools": [
     "convert_cad",
     "web_ready_glb",
-    "print_ready_stl",
     "detect_format",
     "get_file_info",
     "list_formats",

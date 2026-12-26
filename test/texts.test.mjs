@@ -144,7 +144,7 @@ test('build-plugins.mjs calls afterBuyingLine(appName, cli) and drops the old ch
   assert.ok(!src.includes('The key does not need to go through the chat.'));
 });
 
-test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) and expose try_video_fix / print_ready_stl', () => {
+test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) and expose try_video_fix without print_ready_stl', () => {
   const appsDoc = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
   const aive = appsDoc.apps.find((a) => a.key === 'aive');
   const cad = appsDoc.apps.find((a) => a.key === 'cad');
@@ -170,6 +170,6 @@ test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) 
 
   assert.ok(aive.tools.includes('try_video_fix'), 'apps.json aive.tools must include try_video_fix');
   assert.ok(aivePkgApp.tools.includes('try_video_fix'), 'packages/ai-video-enhancer-mcp/app.json tools must include try_video_fix');
-  assert.ok(cad.tools.includes('print_ready_stl'), 'apps.json cad.tools must include print_ready_stl');
-  assert.ok(cadPkgApp.tools.includes('print_ready_stl'), 'packages/cad-converter-mcp/app.json tools must include print_ready_stl');
+  assert.ok(!cad.tools.includes('print_ready_stl'), 'apps.json cad.tools must not include print_ready_stl');
+  assert.ok(!cadPkgApp.tools.includes('print_ready_stl'), 'packages/cad-converter-mcp/app.json tools must not include print_ready_stl');
 });
