@@ -17,14 +17,37 @@ const readCad = () => {
   return { version, apps, cad };
 };
 
-test('packages/step-to-web-glb contains the five generated files and leaves apps[] unchanged', () => {
+test('packages/step-to-web-glb contains the starter files and leaves apps[] unchanged', () => {
   const { apps } = readApps();
   assert.equal(apps.length, 4, 'apps.json apps[] must stay untouched (4 apps)');
   assert.ok(!apps.some((a) => a.serverName === 'step-to-web-glb'), 'step-to-web-glb must not be added to apps[]');
 
-  for (const name of ['package.json', 'index.js', 'app.json', 'README.md', 'LICENSE']) {
+  for (const name of ['package.json', 'server.json', 'index.js', 'app.json', 'README.md', 'LICENSE']) {
     assert.ok(fs.existsSync(path.join(pkgDir, name)), `missing packages/step-to-web-glb/${name}`);
   }
+});
+
+test('STEP starter ships an MCP Registry manifest matching its npm package', () => {
+  const { version, cad } = readCad();
+  const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
+  assert.equal(pkg.mcpName, 'com.contenta-software/step-to-web-glb');
+  assert.ok(pkg.files.includes('server.json'));
+
+  const server = JSON.parse(fs.readFileSync(path.join(pkgDir, 'server.json'), 'utf8'));
+  assert.equal(server.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
+  assert.equal(server.name, pkg.mcpName);
+  assert.equal(server.title, 'STEP to Web-Ready GLB (3D CAD Converter)');
+  assert.match(server.description, /^.{1,100}$/u);
+  assert.equal(server.version, version);
+  assert.equal(server.websiteUrl, cad.websiteUrl);
+  assert.deepEqual(server.repository, {
+    url: 'https://github.com/contentasoftware/mcp-launcher',
+    source: 'github',
+    subfolder: 'packages/step-to-web-glb',
+  });
+  assert.deepEqual(server.packages, [
+    { registryType: 'npm', identifier: pkg.name, version: pkg.version, transport: { type: 'stdio' } },
+  ]);
 });
 
 test('index.js is byte-identical to src/launcher.js and LICENSE matches repo LICENSE', () => {

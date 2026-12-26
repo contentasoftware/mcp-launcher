@@ -2,12 +2,14 @@
   "name": "@contentasoft/qrp-to-pdf",
   "version": "1.0.13",
   "description": "Convert QuickReport (.qrp) files to PDF with Contenta Converter on Windows 10/11 from an MCP assistant or the command line",
+  "mcpName": "com.contenta-software/qrp-to-pdf",
   "bin": {
     "qrp-to-pdf": "index.js"
   },
   "files": [
     "index.js",
     "app.json",
+    "server.json",
     "README.md",
     "LICENSE"
   ],

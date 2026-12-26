@@ -11,7 +11,7 @@ const { version, apps } = JSON.parse(read('../../apps.json'));
 const cc = apps.find(app => app.key === 'cc');
 
 test('QRP starter reuses the STEP launcher and Converter settings without adding an app', () => {
-  assert.deepEqual(fs.readdirSync(dir).sort(), ['LICENSE', 'README.md', 'app.json', 'index.js', 'package.json']);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['LICENSE', 'README.md', 'app.json', 'index.js', 'package.json', 'server.json']);
   assert.equal(apps.length, 4);
   assert.equal(read('index.js'), read('../step-to-web-glb/index.js'));
   assert.equal(read('LICENSE'), read('../../LICENSE'));
@@ -27,6 +27,28 @@ test('QRP starter reuses the STEP launcher and Converter settings without adding
   for (const key of ['product', 'exe', 'installFolder', 'overrideEnv', 'tools']) {
     assert.deepEqual(app[key], cc[key], key);
   }
+});
+
+test('QRP starter ships an MCP Registry manifest matching its npm package', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.mcpName, 'com.contenta-software/qrp-to-pdf');
+  assert.ok(pkg.files.includes('server.json'));
+
+  const server = JSON.parse(read('server.json'));
+  assert.equal(server.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
+  assert.equal(server.name, pkg.mcpName);
+  assert.equal(server.title, 'QuickReport (.qrp) to PDF (Contenta Converter)');
+  assert.match(server.description, /^.{1,100}$/u);
+  assert.equal(server.version, version);
+  assert.equal(server.websiteUrl, cc.websiteUrl);
+  assert.deepEqual(server.repository, {
+    url: 'https://github.com/contentasoftware/mcp-launcher',
+    source: 'github',
+    subfolder: 'packages/qrp-to-pdf',
+  });
+  assert.deepEqual(server.packages, [
+    { registryType: 'npm', identifier: pkg.name, version: pkg.version, transport: { type: 'stdio' } },
+  ]);
 });
 
 test('get_started preserves the starter campaign when the shared launcher adds its own tags', () => {
