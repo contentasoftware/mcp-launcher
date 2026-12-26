@@ -109,6 +109,7 @@ test('packages/rescue-old-tape contains starter package files with valid v1.0.0 
   }
 
   const server = readJson(path.join(starterDir, 'server.json'));
+  assert.match(server.description, /^.{1,100}$/u, 'the MCP registry refuses a description of more than 100 characters');
   assert.equal(server.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
   assert.equal(server.name, 'com.contenta-software/rescue-old-tape');
   assert.equal(server.version, '1.0.0');

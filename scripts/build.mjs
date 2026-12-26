@@ -718,7 +718,7 @@ write(path.join(tapeDir, 'server.json'), JSON.stringify({
   $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
   name: `com.contenta-software/${tapeSlug}`,
   title: `Rescue Old Tape (${aive.product})`,
-  description: 'Restore old VHS, Hi8 and MiniDV tapes (deinterlace + clean + H.264 MP4) on any Windows PC via AIVE 2026.7.38+',
+  description: 'Turn digitized VHS, Hi8 and MiniDV tapes into clean, deinterlaced MP4 files on any Windows PC',
   version: tapeVersion,
   websiteUrl: aive.websiteUrl,
   repository: { url: repoUrl, source: 'github', subfolder: `packages/${tapeSlug}` },
