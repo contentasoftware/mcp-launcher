@@ -30,6 +30,14 @@ export const INVALID_KEY = 'INVALID-0000-0000-0000-WALK';
 export const INVALID_EMAIL = 'agent-walk@example.invalid';
 // Words that say the free allowance is passed (trial output is Draft quality / watermarked / trial-marked).
 const ALLOWANCE_PASSED = /draft quality|used up|watermark|trial-marked|no free|free (files|conversions|allowance) (are |is )?(over|gone|exhausted)/i;
+// A last-clean notice warning about the *next* export (e.g. AIVE EnhanceCommand.cs:48-51) is not a marked output.
+const FUTURE_WATERMARK = /\bnext\b[^.\n]{0,80}\b(?:watermarked|watermark|draft quality|trial[- ]marked|capped)\b|\b(?:will be|would be)\s+(?:watermarked|draft quality|trial[- ]marked|capped)\b|\b(?:last|final)\s+clean\b/i;
+const UNKNOWN_TOOL = /\b(?:unknown tool|tool not found|no such tool|method not found|not implemented)\b/i;
+const EXPECTED_REJECTION = /\b(?:not valid|invalid|not a [^\n]{0,40}licen[cs]e key|key (?:was |is )?(?:refused|rejected|incorrect|wrong)|unrecognized key|bad key)\b/i;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const stripProbeEcho = (s) => String(s)
+  .replace(new RegExp(escapeRe(INVALID_KEY), 'gi'), '')
+  .replace(new RegExp(escapeRe(INVALID_EMAIL), 'gi'), '');
 
 /**
  * The job tool each app's walk drives in steps 5-7, and its arguments for one output file. `first` are
@@ -98,15 +106,222 @@ export function licenseFrom(text) {
 const nonEmptyPath = (v) => (typeof v === 'string' && v.trim() !== '') || (Array.isArray(v) && v.some((x) => typeof x === 'string' && x.trim() !== ''));
 // A written file in plain text: a drive path or a rooted path (not the // of a URL) with an extension.
 const PATH_IN_TEXT = /(?:^|[\s"'(`])(?:[A-Za-z]:[\\/]|\/(?!\/))[^\s"'`]*\.[A-Za-z0-9]{2,5}\b/;
-const LINK_END = /^(?:$|[\s.,;:)"'`\]>])/;
+const URL_IN_TEXT = /https?:\/\/[^\s<>"'`)\]]+/g;
+
+const isPositiveFlag = (v) => v === true || (typeof v === 'number' && Number.isFinite(v) && v > 0);
+const isNegativeFlag = (v) => v === false || v === 0;
+
+/**
+ * True when a job tool answer represents an actually marked trial output.
+ * For structured JSON answers, relies on trialExport/trialWatermarked state instead of loose wording.
+ * For genuine plain-text servers, falls back to wording while rejecting last-clean warnings about
+ * the next export.
+ */
+export function isMarkedOutput(text) {
+  if (typeof text !== 'string' || !text.trim()) return false;
+  const json = tryJson(text);
+  if (json && typeof json === 'object' && !Array.isArray(json)) {
+    const trialExport = deepFind(json, ['trialExport']);
+    const trialWatermarked = deepFind(json, ['trialWatermarked']);
+    return isPositiveFlag(trialExport) || isPositiveFlag(trialWatermarked);
+  }
+  if (FUTURE_WATERMARK.test(text)) return false;
+  return ALLOWANCE_PASSED.test(text);
+}
+
+function isMarkedResponse(r) {
+  if (!r || r.noAnswer || (r.msg && (r.msg.error || (r.msg.result && r.msg.result.isError)))) return false;
+  return isMarkedOutput(answerText(r));
+}
+
+function parseStrictUrl(raw) {
+  if (typeof raw !== 'string' || !raw) return null;
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if (u.hash) return null;
+  const qIdx = raw.indexOf('?');
+  const rawQuery = qIdx >= 0 ? raw.slice(qIdx + 1) : '';
+  if (rawQuery.includes('#') || rawQuery.includes('?')) return null;
+  const params = new Map();
+  if (rawQuery) {
+    for (const part of rawQuery.split('&')) {
+      const eq = part.indexOf('=');
+      if (eq <= 0) return null;
+      const k = part.slice(0, eq);
+      const v = part.slice(eq + 1);
+      if (!v || params.has(k)) return null;
+      params.set(k, v);
+    }
+  }
+  return { raw, origin: u.origin, pathname: u.pathname, rawQuery, params };
+}
+
+function hasAgentTag(parsed) {
+  return Boolean(
+    parsed &&
+    parsed.rawQuery.includes(AGENT_TAG) &&
+    parsed.params.get('utm_source') === 'mcp' &&
+    parsed.params.get('utm_medium') === 'agent',
+  );
+}
+
+/**
+ * Checks whether a candidate buy URL matches the session's get_license_status buyUrl:
+ * same origin, pathname, agent tag, and static params, allowing legitimate conversion-count changes
+ * (converted non-decreasing integer, free non-increasing integer) without accepting another
+ * destination, dropped params, or extra params.
+ */
+function urlsMatchSession(cand, lic) {
+  if (!hasAgentTag(cand) || !hasAgentTag(lic)) return false;
+  if (cand.origin !== lic.origin || cand.pathname !== lic.pathname) return false;
+  if (cand.params.size !== lic.params.size) return false;
+  for (const [k, licVal] of lic.params) {
+    if (!cand.params.has(k)) return false;
+    const candVal = cand.params.get(k);
+    if (k === 'converted') {
+      if (!/^\d+$/.test(licVal) || !/^\d+$/.test(candVal) || Number(candVal) < Number(licVal)) return false;
+    } else if (k === 'free') {
+      if (!/^\d+$/.test(licVal) || !/^\d+$/.test(candVal) || Number(candVal) > Number(licVal)) return false;
+    } else if (candVal !== licVal) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Classifies a register_license probe result (called with INVALID_EMAIL / INVALID_KEY).
+ * Availability and activation are strictly separate: this walk never sends a real key and never
+ * claims a paid unlock from the probe response.
+ */
+export function classifyRegisterResult(r, { listed = false } = {}) {
+  const isListed = Boolean(listed);
+  if (!isListed) {
+    return {
+      listed: false,
+      reachable: false,
+      expectedRejection: false,
+      available: false,
+      activated: false,
+      outcome: 'not_listed',
+      detail: 'register_license is missing from tools/list',
+    };
+  }
+  if (!r || r.noAnswer) {
+    return {
+      listed: true,
+      reachable: false,
+      expectedRejection: false,
+      available: false,
+      activated: false,
+      outcome: 'no_answer',
+      detail: (r && r.noAnswer) || 'no answer from register_license',
+    };
+  }
+  if (r.msg && r.msg.error) {
+    const errText = `${r.msg.error.code} ${r.msg.error.message || ''}`;
+    const isUnknown = r.msg.error.code === -32601 || UNKNOWN_TOOL.test(errText);
+    return {
+      listed: true,
+      reachable: false,
+      expectedRejection: false,
+      available: false,
+      activated: false,
+      outcome: isUnknown ? 'unknown_tool' : 'rpc_error',
+      detail: isUnknown ? 'server returned an unknown-tool error' : `JSON-RPC error ${r.msg.error.code}: ${r.msg.error.message}`,
+    };
+  }
+  const text = answerText(r) || '';
+  if (UNKNOWN_TOOL.test(text)) {
+    return {
+      listed: true,
+      reachable: false,
+      expectedRejection: false,
+      available: false,
+      activated: false,
+      outcome: 'unknown_tool',
+      detail: 'server reported unknown tool',
+    };
+  }
+  const json = tryJson(text);
+  if (json && typeof json === 'object' && !Array.isArray(json)) {
+    if (json.registered === true || json.success === true || (json.license && json.license.registered === true)) {
+      return {
+        listed: true,
+        reachable: true,
+        expectedRejection: false,
+        available: false,
+        activated: false,
+        outcome: 'unexpected_success',
+        detail: 'invalid probe key was unexpectedly accepted; activation is not verified',
+      };
+    }
+    if (json.registered === false || json.success === false) {
+      if (json.retryable === true) {
+        return {
+          listed: true,
+          reachable: true,
+          expectedRejection: false,
+          available: false,
+          activated: false,
+          outcome: 'retryable_error',
+          detail: 'registration returned a retryable/indeterminate error',
+        };
+      }
+      if (typeof json.message === 'string' && EXPECTED_REJECTION.test(stripProbeEcho(json.message))) {
+        return {
+          listed: true,
+          reachable: true,
+          expectedRejection: true,
+          available: true,
+          activated: false,
+          outcome: 'expected_rejection',
+          detail: 'invalid probe key rejected as expected; tool availability only, activation not tested',
+        };
+      }
+      return {
+        listed: true,
+        reachable: true,
+        expectedRejection: false,
+        available: false,
+        activated: false,
+        outcome: 'unexpected_response',
+        detail: 'structured rejection did not indicate an invalid key',
+      };
+    }
+  }
+  if (EXPECTED_REJECTION.test(stripProbeEcho(text))) {
+    return {
+      listed: true,
+      reachable: true,
+      expectedRejection: true,
+      available: true,
+      activated: false,
+      outcome: 'expected_rejection',
+      detail: 'invalid probe key rejected as expected; tool availability only, activation not tested',
+    };
+  }
+  return {
+    listed: true,
+    reachable: true,
+    expectedRejection: false,
+    available: false,
+    activated: false,
+    outcome: 'unexpected_response',
+    detail: 'response was not an expected invalid-key rejection',
+  };
+}
 
 /**
  * The 5-part offer in one free-limit answer. `text` is the whole tool answer; when it is JSON with a
  * trialNotice, that sentence (what an agent relays) must carry the offer, and a buyUrl field beside it
  * does not count. `license` is { buyUrl, listPriceUsd } from the same session's get_license_status.
  *   got      the answer names a written output, and the notice a trial word (watermark, Draft quality, cap)
- *   price    "USD <n>" in the notice equals license.listPriceUsd
- *   link     the notice contains license.buyUrl, and that link carries utm_source=mcp&utm_medium=agent
+ *            without being explicitly clean or only a future-watermark warning
+ *   price    "USD <n>" in the notice equals license.listPriceUsd (and the answer's listPriceUsd if present)
+ *   link     the notice carries one complete tagged buy URL matching license.buyUrl (allowing legitimate
+ *            conversion-count updates) and the answer's buyUrl field when present
  *   register the notice names register_license
  *   sameChat the notice says "in this chat"
  * Returns { pass, missing } with missing in that order. Pure: no I/O.
@@ -118,16 +333,39 @@ export function checkOffer(text, license) {
   const notice = typeof trialNotice === 'string' ? trialNotice : text;
   const missing = [];
 
+  const trialExport = json ? deepFind(json, ['trialExport']) : undefined;
+  const trialWatermarked = json ? deepFind(json, ['trialWatermarked']) : undefined;
+  const hasMarkedFlag = isPositiveFlag(trialExport) || isPositiveFlag(trialWatermarked);
+  const explicitlyClean = Boolean(json && !hasMarkedFlag && (isNegativeFlag(trialExport) || isNegativeFlag(trialWatermarked)));
+  const futureOnly = !hasMarkedFlag && FUTURE_WATERMARK.test(notice);
+
   const output = json ? deepFind(json, ['outputPath', 'outputPaths', 'outputs', 'clipPath', 'output_path', 'output']) : undefined;
   const wroteFile = json ? nonEmptyPath(output) : PATH_IN_TEXT.test(text);
-  if (!wroteFile || !/watermark|draft quality|\bcap/i.test(notice)) missing.push('got');
+  if (!wroteFile || explicitlyClean || futureOnly || !/watermark|draft quality|\bcap/i.test(notice)) missing.push('got');
 
   const price = /USD (\d+)/.exec(notice);
-  if (!price || !license || typeof license.listPriceUsd !== 'number' || Number(price[1]) !== license.listPriceUsd) missing.push('price');
+  const answerPrice = json ? deepFind(json, ['listPriceUsd']) : undefined;
+  const answerPriceOk = typeof answerPrice !== 'number' || (license && answerPrice === license.listPriceUsd);
+  if (!price || !license || typeof license.listPriceUsd !== 'number' || Number(price[1]) !== license.listPriceUsd || !answerPriceOk) {
+    missing.push('price');
+  }
 
-  const url = license && typeof license.buyUrl === 'string' ? license.buyUrl : '';
-  const at = url ? notice.indexOf(url) : -1;
-  if (!url || !url.includes(AGENT_TAG) || at < 0 || !LINK_END.test(notice.slice(at + url.length))) missing.push('link');
+  const licUrl = parseStrictUrl(license && license.buyUrl);
+  const noticeUrls = [...notice.matchAll(URL_IN_TEXT)].map((m) => m[0].replace(/[.,;:]+$/, ''));
+  const answerBuyUrl = json ? deepFind(json, ['buyUrl']) : undefined;
+  let linkOk = false;
+  if (licUrl && hasAgentTag(licUrl) && noticeUrls.length === 1) {
+    const candUrl = parseStrictUrl(noticeUrls[0]);
+    if (candUrl && urlsMatchSession(candUrl, licUrl)) {
+      if (answerBuyUrl !== undefined) {
+        const ansUrl = parseStrictUrl(answerBuyUrl);
+        linkOk = Boolean(ansUrl && urlsMatchSession(ansUrl, licUrl) && ansUrl.raw === candUrl.raw);
+      } else {
+        linkOk = true;
+      }
+    }
+  }
+  if (!linkOk) missing.push('link');
 
   if (!notice.includes('register_license')) missing.push('register');
   if (!/in this chat/i.test(notice)) missing.push('sameChat');
@@ -170,8 +408,6 @@ export function parseArgs(argv) {
   }
   return o;
 }
-
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Removes what identifies the machine, the person or a licence from text bound for the transcript. */
 export function makeRedactor(extraSecrets = []) {
@@ -345,35 +581,60 @@ export async function walk(opts) {
     return path.join(filesDir, name, `${stem}.${ext}`);
   };
 
-  // 5-6. the app's job tool, twice (convert_cad: to STL and to GLB)
+  // 5-6. the app's job tool, twice (convert_cad: to STL and to GLB); inspect from the first output onward
+  let limitAnswer = null;
   for (const run of job.first(stem)) {
     const output = outputFor(run.name, run.ext);
-    record(`${job.tool} to ${run.label}`, [await call(job.tool, job.args(input, output))], '', [output]);
+    const r = await call(job.tool, job.args(input, output));
+    const label = `${job.tool} to ${run.label}`;
+    record(label, [r], '', [output]);
+    if (!limitAnswer && isMarkedResponse(r)) {
+      limitAnswer = { step: steps.length, label, call: 1, text: answerText(r) };
+    }
   }
 
   // 7. the job tool again until the free allowance is passed, at most 15 times
   const again = [];
   const againFiles = [];
-  let limitAnswer = null;
   let why = `stopped after ${MAX_ALLOWANCE_CALLS} calls without the allowance being passed`;
-  for (let n = 1; n <= MAX_ALLOWANCE_CALLS; n++) {
-    const output = outputFor(`${stem}-again-${n}`, job.again);
-    const r = await call(job.tool, job.args(input, output));
-    again.push(r);
-    againFiles.push(output);
-    if (r.noAnswer) { why = `stopped at call ${n}: no answer`; break; }
-    if (r.msg.error || (r.msg.result && r.msg.result.isError)) { why = `stopped at call ${n}: the call returned an error`; break; }
-    if (ALLOWANCE_PASSED.test(answerText(r))) {
-      why = `stopped at call ${n}: the answer says the free allowance is passed`;
-      limitAnswer = { n, text: answerText(r) };
-      break;
+  if (limitAnswer) {
+    why = `skipped: first marked output already captured in step ${limitAnswer.step} (${limitAnswer.label})`;
+  } else {
+    for (let n = 1; n <= MAX_ALLOWANCE_CALLS; n++) {
+      const output = outputFor(`${stem}-again-${n}`, job.again);
+      const r = await call(job.tool, job.args(input, output));
+      again.push(r);
+      againFiles.push(output);
+      if (r.noAnswer) { why = `stopped at call ${n}: no answer`; break; }
+      if (r.msg.error || (r.msg.result && r.msg.result.isError)) { why = `stopped at call ${n}: the call returned an error`; break; }
+      if (isMarkedResponse(r)) {
+        why = `stopped at call ${n}: the answer says the free allowance is passed`;
+        limitAnswer = { step: 7, label: `${job.tool} until the free allowance is passed`, call: n, text: answerText(r) };
+        break;
+      }
     }
   }
   record(`${job.tool} until the free allowance is passed`, again, `${again.length} call(s), ${why}.`, againFiles);
-  const offer = checkOffer(limitAnswer ? limitAnswer.text : null, license);
 
-  // 8. register_license with an obviously invalid key
-  record('register_license with an invalid key', [await call('register_license', { email: INVALID_EMAIL, key: INVALID_KEY })]);
+  // 8. register_license with an obviously invalid key (must be listed and reachable; never claims activation)
+  const registerListed = tools.includes('register_license');
+  let registration;
+  if (registerListed) {
+    const regRes = await call('register_license', { email: INVALID_EMAIL, key: INVALID_KEY });
+    record('register_license with an invalid key', [regRes]);
+    registration = classifyRegisterResult(regRes, { listed: true });
+  } else {
+    record('register_license with an invalid key (skipped)', [], `Not called: register_license is not listed in tools/list. Tools: ${tools.join(', ')}`);
+    registration = classifyRegisterResult(null, { listed: false });
+  }
+  // The detail can quote the server's own error text: redact it once, for the transcript and offer-check.json alike.
+  registration = { ...registration, detail: redact(registration.detail) };
+
+  const noticeOffer = checkOffer(limitAnswer ? limitAnswer.text : null, license);
+  const missingSet = new Set(noticeOffer.missing);
+  if (!registration.available) missingSet.add('register');
+  const missing = OFFER_PARTS.filter((part) => missingSet.has(part));
+  const offer = { pass: missing.length === 0, missing };
 
   client.close();
 
@@ -386,20 +647,31 @@ export async function walk(opts) {
   md.push(`- Timeout per request: ${timeout} ms`);
   md.push(`- App: ${app} (job tool ${job.tool})`);
   md.push(`- Result: ${allAnswered ? 'every step got an answer' : 'at least one step got no answer'}`);
-  md.push(`- Offer check: ${offer.pass ? 'PASS' : `FAIL (missing: ${offer.missing.join(', ')})`}`, '');
+  md.push(`- Offer check: ${offer.pass ? 'PASS' : `FAIL (missing: ${offer.missing.join(', ')})`}`);
+  md.push(`- Registration tool: ${registration.available ? 'AVAILABLE (listed and rejected the invalid probe key; activation not tested)' : `UNAVAILABLE (${registration.outcome})`}`);
+  md.push('- Activation verified: no (this walk only sends an invalid key; never claims a paid unlock)', '');
   const PART_WORDS = {
-    got: 'what the person got: the answer names a written output, and a trial word (watermark, Draft quality, cap)',
+    got: 'what the person got: the answer names a written output, and a trial word (watermark, Draft quality, cap) on an actually marked output',
     price: `the price: "USD <n>" equals get_license_status listPriceUsd (${license && license.listPriceUsd !== null ? license.listPriceUsd : 'not given'})`,
-    link: `the buy link: get_license_status buyUrl (${license && license.buyUrl ? license.buyUrl : 'not given'}), tagged ${AGENT_TAG}`,
-    register: 'register_license is named',
+    link: `the buy link: one complete tagged URL matching get_license_status buyUrl (${license && license.buyUrl ? license.buyUrl : 'not given'}), tagged ${AGENT_TAG} (allowing legitimate conversion-count changes)`,
+    register: registration.available
+      ? 'register_license is named, listed in tools/list, and rejected the invalid probe key (availability only; activation not tested)'
+      : `register_license is named, listed in tools/list, and reachable (failed: ${registration.outcome})`,
     sameChat: '"in this chat"',
   };
   md.push('## Offer check', '');
   md.push(limitAnswer
-    ? `Checked: the answer of step 7, call ${limitAnswer.n} (its trialNotice when the answer is JSON).`
-    : 'No answer said the free allowance is passed, so there was no limit answer to check.', '');
+    ? `Checked: step ${limitAnswer.step} (${limitAnswer.label})${limitAnswer.step === 7 ? `, call ${limitAnswer.call}` : ''}, the first marked output (its trialNotice when the answer is JSON).`
+    : 'No marked trial output was returned, so there was no limit answer to check.', '');
   for (const part of OFFER_PARTS) md.push(`- ${offer.missing.includes(part) ? 'FAIL' : 'PASS'} ${part}: ${redact(PART_WORDS[part])}`);
   md.push('');
+  md.push('## Registration check', '');
+  md.push(`- Listed in tools/list: ${registration.listed ? 'yes' : 'no'}`);
+  md.push(`- Reachable: ${registration.reachable ? 'yes' : 'no'}`);
+  md.push(`- Expected invalid-key rejection: ${registration.expectedRejection ? 'yes' : 'no'}`);
+  md.push(`- Available: ${registration.available ? 'yes' : 'no'}`);
+  md.push('- Activation verified: no (invalid probe key only; never claims a paid unlock)');
+  md.push(`- Outcome: ${registration.outcome} — ${registration.detail}`, '');
   steps.forEach((s, i) => {
     md.push(`## Step ${i + 1}. ${s.title}`, '');
     if (s.note) md.push(s.note, '');
@@ -414,11 +686,12 @@ export async function walk(opts) {
   });
   if (client.stderr.trim()) md.push('## Server stderr (last lines)', '', fence(redact(client.stderr.trim().split(/\r?\n/).slice(-40).join('\n'))), '');
 
+  const limitSummary = limitAnswer ? { step: limitAnswer.step, label: limitAnswer.label, call: limitAnswer.call } : null;
   const transcript = path.join(outDir, 'transcript.md');
   fs.writeFileSync(transcript, md.join('\n'));
   const offerFile = path.join(outDir, 'offer-check.json');
-  fs.writeFileSync(offerFile, `${JSON.stringify({ app, pass: offer.pass, missing: offer.missing }, null, 2)}\n`);
-  return { transcript, offerFile, allAnswered, offer };
+  fs.writeFileSync(offerFile, `${JSON.stringify({ app, pass: offer.pass, missing: offer.missing, limitAnswer: limitSummary, registration }, null, 2)}\n`);
+  return { transcript, offerFile, allAnswered, offer, limitAnswer: limitSummary, registration };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
