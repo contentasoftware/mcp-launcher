@@ -14,6 +14,16 @@ $waiting = @(Get-Waiting)
 if (-not $waiting) { Write-Host "All six packages are already online at $version."; return }
 Write-Host "To publish at ${version}: $($waiting -join ', ')"
 if ($args -contains '-Check') { return }
+if ($args -contains '-Browser') {
+    # No code typed here: npm itself asks, in the browser when the account allows it, one package after the other.
+    foreach ($name in $waiting) {
+        Write-Host "`n--- $name"
+        npm publish (Join-Path $root "packages/$name") --access public
+        if ($LASTEXITCODE -ne 0) { Write-Host "Stopped at $name. Nothing after it was published."; return }
+    }
+    Write-Host "Done: all packages are published at $version."
+    return
+}
 try {
     foreach ($try in 1..3) {
         $env:npm_config_otp = (Read-Host 'npm one-time code from your authenticator').Trim()
