@@ -40,15 +40,22 @@ const skillEdits = {
   cc: [
     ['contenta ai-transform <input> --prompt "..." [--output path]   # needs GEMINI_API_KEY\n', ''],
     ['contenta ai-transform <input> --remove-background [--bg-mode white|transparent|custom --bg-color #RRGGBB]\n', ''],
+    [" and opt-in `ai-transform` / `ai_transform` (which requires the user's own `GEMINI_API_KEY`) use the network.", ' uses the network.'],
     [', a malformed profile, or no Gemini key; nothing was done)', ', or a malformed profile; nothing was done)'],
     ["- `ai-transform` sends the image to Google and bills the user's own Gemini key; confirm before using it. `--prompt` is required unless `--remove-background` is given.\n", ''],
     ['then output carries one, including `ai-transform` results.', 'then output carries one.'],
   ],
 };
+// The plugin README says the skill gives the buy link and no price, so the public skill's list price is cut here.
+const listPrice = /The list price is \$\d+ one-time for a lifetime licence \(a sale on the buy page can be lower\)\. /;
+const withoutPrice = (key, text) => {
+  if (text.split(listPrice).length !== 2) throw new Error(`${key} skill: expected exactly one list price sentence`);
+  return text.replace(listPrice, '');
+};
 const editSkill = (key, text) => (skillEdits[key] || []).reduce((t, [from, to]) => { // on LF text, as write() stores it
   if (t.split(from).length !== 2) throw new Error(`${key} skill: expected exactly one ${JSON.stringify(from)}`);
   return t.replace(from, () => to);
-}, text);
+}, withoutPrice(key, text));
 
 const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });

@@ -11,7 +11,7 @@ AI Video Enhancer Studio is a Windows 10/11 desktop app with a free trial: https
 
 This package is a small launcher. It finds AI Video Enhancer Studio on your PC (`aivideoenhancer.exe`, installed per-user in
 `%LOCALAPPDATA%\Programs\AIVideoEnhancerStudio` or on your `PATH`) and runs the app's own MCP server
-(`aivideoenhancer serve`) over stdio. Tools: `enhance_video`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
+(`aivideoenhancer serve`) over stdio. Tools: `enhance_video`, `try_video_fix`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
 
 ### Key tools
 
@@ -78,7 +78,7 @@ Once the app is installed you can also skip the launcher: `"command": "aivideoen
 - The app works on local files on your PC. It sends anonymous usage telemetry (which tools ran, which MCP
   client connected, trial state) to ContentaSoft; turn it off in the app's settings. Privacy policy:
   https://www.contenta-software.com/aivideoenhancer/privacy.php
-- The free trial has no end date: the first 5 full exports per PC are clean and full resolution, later ones are watermarked and capped at 1280x720; 10-second clips (`--clip`) stay free. `aivideoenhancer status` shows how many full exports are left. Nothing stops working; a licence removes the limits.
+- The free trial has no end date: the first 5 full exports per PC are clean and full resolution, later ones are watermarked and capped at 1280x720; 10-second clips (`--clip`) stay free. `aivideoenhancer status` shows how many full exports are left. A licence removes the limits.
 - Buy once or subscribe: https://www.contenta-software.com/aivideoenhancer/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
 - After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on AI Video Enhancer Studio's Register page or run `aivideoenhancer register <email> <key>` in a terminal.
 

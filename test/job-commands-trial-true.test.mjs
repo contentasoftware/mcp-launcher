@@ -20,7 +20,7 @@ const count = (text, needle) => text.split(needle).length - 1;
 const body = (md) => md.replace(/^---\n[\s\S]*?\n---\n/, '');
 /** What the trial does after the free count, in each app's words. */
 const afterFree = {
-  cad: /After that nothing stops working: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note\. A licence removes both: /,
+  cad: /After that you get trial exports: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note\. A licence removes both: /,
   aive: /After that nothing stops working: full exports are watermarked and capped at 1280x720\. A licence removes both: /,
   vr: /; later ones are watermarked\. /,
   cc: /; later ones carry a trial watermark\. /,

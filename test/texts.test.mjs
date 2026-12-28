@@ -144,7 +144,7 @@ test('build-plugins.mjs calls afterBuyingLine(appName, cli) and drops the old ch
   assert.ok(!src.includes('The key does not need to go through the chat.'));
 });
 
-test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) and list neither try_video_fix nor print_ready_stl, which no released app has', () => {
+test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) and the tools released on 2026-12-28 are listed', () => {
   const appsDoc = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
   const aive = appsDoc.apps.find((a) => a.key === 'aive');
   const cad = appsDoc.apps.find((a) => a.key === 'cad');
@@ -168,17 +168,11 @@ test('AIVE descriptions state any Windows PC (NVIDIA RTX for AI upscaling only) 
     assert.doesNotMatch(value, /on its own GPU/i, `${label} must not claim 'on its own GPU'`);
   }
 
-  assert.ok(!aive.tools.includes('try_video_fix'), 'apps.json aive.tools must not include try_video_fix');
-  assert.ok(!aivePkgApp.tools.includes('try_video_fix'), 'packages/ai-video-enhancer-mcp/app.json tools must not include try_video_fix');
-  // The generator counts too: a rebuild must not put an unreleased tool back into the published files.
-  const generator = fs.readFileSync(path.join(root, 'scripts', 'build.mjs'), 'utf8');
-  assert.doesNotMatch(generator, /try_video_fix|print_ready_stl/, 'scripts/build.mjs must not name an unreleased tool');
-  for (const dir of fs.readdirSync(path.join(root, 'packages'))) {
-    for (const file of ['README.md', 'app.json']) {
-      const text = fs.readFileSync(path.join(root, 'packages', dir, file), 'utf8');
-      assert.doesNotMatch(text, /try_video_fix|print_ready_stl/, `packages/${dir}/${file} must not name an unreleased tool`);
-    }
+  // Released on 2026-12-28 (AIVE 2026.7.40, CAD 1.2.8): the source list and the built package both carry them.
+  for (const [label, tools] of [['apps.json aive', aive.tools], ['ai-video-enhancer-mcp app.json', aivePkgApp.tools]]) {
+    assert.ok(tools.includes('try_video_fix'), `${label} must list try_video_fix`);
   }
-  assert.ok(!cad.tools.includes('print_ready_stl'), 'apps.json cad.tools must not include print_ready_stl');
-  assert.ok(!cadPkgApp.tools.includes('print_ready_stl'), 'packages/cad-converter-mcp/app.json tools must not include print_ready_stl');
+  for (const [label, tools] of [['apps.json cad', cad.tools], ['cad-converter-mcp app.json', cadPkgApp.tools]]) {
+    for (const t of ['print_ready_stl', 'get_step_tree', 'try_sample_part']) assert.ok(tools.includes(t), `${label} must list ${t}`);
+  }
 });

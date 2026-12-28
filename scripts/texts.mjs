@@ -22,10 +22,10 @@ export const trial = {
   cc: 'The free trial has no end date: the first 10 outputs per PC come out clean, later ones carry a trial watermark (PDF albums, merged PDFs and slideshows are always marked on the trial). `contenta status` shows how many clean outputs are left; a batch spends one per file.',
   vr: 'The free trial has no end date: the first 10 files per PC are unrestricted, later ones are watermarked and cut at 10 minutes. `videorecompress status` shows how many free files are left; a batch spends one per file.',
   aive: 'The free trial has no end date: the first 5 full exports per PC are clean and full resolution, later ones are watermarked and capped at 1280x720; 10-second clips (`--clip`) stay free. `aivideoenhancer status` shows how many full exports are left.',
-  cad: 'The free trial has no end date: the first 10 conversions per PC come out at full quality (plus a newsletter bonus); after that STEP/IGES/BREP to a mesh is meshed at draft quality and every export carries a trial note. `cadconvert status` shows how many full-quality conversions are left.',
+  cad: 'The free trial has no end date: the first 10 conversions per PC come out at full quality (plus a newsletter bonus); after that the command line, watch folders and this server together write 3 trial exports a day: STEP/IGES/BREP to a mesh is meshed at draft quality and every export carries a trial note. `cadconvert status` shows how many full-quality conversions are left.',
 };
 
-export const trialTail = 'Nothing stops working; a licence removes the limits.';
+export const trialTail = 'A licence removes the limits.';
 
 /** Missing-app trial line for app.json: drops the `<cli> status` clause (app is not installed yet) without changing any fact. */
 export function launcherTrialText(key) {
@@ -123,7 +123,7 @@ const skillPriceNote = {
   cc: 'before a batch, the agent tells you how many files will come out clean and that a licence removes the watermark',
   vr: 'before a batch, the agent tells you how many videos will come out clean and that a licence removes the watermark and the 10-minute cut',
   aive: 'before a batch or a long job, the agent tells you how many full exports are left and that a licence removes the watermark and the 1280x720 cap',
-  cad: 'before a job that needs more conversions than you have left for free, the agent explains draft meshing for STEP/IGES/BREP parts and the trial note on exports (except FBX), and says a licence removes both',
+  cad: 'before a job that needs more conversions than you have left for free, the agent explains draft meshing for STEP/IGES/BREP parts, the trial note on exports (except FBX) and the 3 trial exports a day, and says a licence removes all three',
 };
 const markedResult = {
   cc: 'came out with the trial watermark',
@@ -347,7 +347,7 @@ export function claudeInstall(pluginName) {
  * `price` is priceLine('cad'); `freeCount` is the full-quality free conversions per PC (see trial.cad).
  */
 export function cadJobCommands({ price, freeCount, app = appEntry('cad') }) {
-  const offer = `Your first ${freeCount} conversions on this PC are free at full quality. After that nothing stops working: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note. A licence removes both: ${endStop(price)}`;
+  const offer = `Your first ${freeCount} conversions on this PC are free at full quality. After that you get trial exports: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note. A licence removes both: ${endStop(price)}`;
   const cmd = (file, description, hint, lines) => jobCmd(file, description, hint, lines, app);
   return [
     cmd('printable-stl.md', 'Make this STEP printable (STL)', '<STEP/IGES file or folder>', [

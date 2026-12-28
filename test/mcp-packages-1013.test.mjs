@@ -50,7 +50,7 @@ test('all four @contentasoft/*-mcp package.json and registry server.json manifes
   }
 });
 
-test('cad-converter-mcp README and app.json accurately document web_ready_glb (CAD 1.2.6+) and omit unshipped print_ready_stl', () => {
+test('cad-converter-mcp README and app.json accurately document web_ready_glb (CAD 1.2.6+) and list print_ready_stl (CAD 1.2.8)', () => {
   const cadDir = path.join(root, 'packages', 'cad-converter-mcp');
   const appsDoc = readJson(path.join(root, 'apps.json'));
   const cadEntry = appsDoc.apps.find((a) => a.key === 'cad');
@@ -59,9 +59,8 @@ test('cad-converter-mcp README and app.json accurately document web_ready_glb (C
 
   assert.ok(app.tools.includes('web_ready_glb'), 'cad app.json must include web_ready_glb');
   assert.ok(cadEntry.tools.includes('web_ready_glb'), 'apps.json cad.tools must include web_ready_glb');
-  assert.ok(!cadEntry.tools.includes('print_ready_stl'), 'apps.json cad.tools must not include print_ready_stl');
-  assert.ok(!app.tools.includes('print_ready_stl'), 'cad app.json must not include print_ready_stl');
-  assert.doesNotMatch(readme, /print_ready_stl/, 'cad README must not reference print_ready_stl');
+  assert.ok(cadEntry.tools.includes('print_ready_stl'), 'apps.json cad.tools must include print_ready_stl');
+  assert.ok(app.tools.includes('print_ready_stl'), 'cad app.json must include print_ready_stl');
   assert.match(readme, /web_ready_glb/);
   assert.match(readme, /1\.2\.6\+/);
   assert.match(readme, /max_mb/);

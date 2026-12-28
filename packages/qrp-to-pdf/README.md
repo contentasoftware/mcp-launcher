@@ -61,7 +61,7 @@ Reconnect your assistant and ask it to use the paths on your PC.
 
 ## Trial and licence
 
-The free trial has no end date: the first 10 outputs per PC come out clean, later ones carry a trial watermark (PDF albums, merged PDFs and slideshows are always marked on the trial). `contenta status` shows how many clean outputs are left; a batch spends one per file. Nothing stops working; a licence removes the limits.
+The free trial has no end date: the first 10 outputs per PC come out clean, later ones carry a trial watermark (PDF albums, merged PDFs and slideshows are always marked on the trial). `contenta status` shows how many clean outputs are left; a batch spends one per file. A licence removes the limits.
 
 [Buy once or see subscription prices](https://www.contenta-converter.com/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf)
 

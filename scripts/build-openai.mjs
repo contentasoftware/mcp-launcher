@@ -97,7 +97,7 @@ const openaiEdits = {
   ],
   cad: [
     [/^cadconvert register <email> <key>.*\n/m, ''],
-    [/^- Trial: .*$/m, '- Without a licence nothing is limited in time: 10 conversions at full quality. After that nothing is blocked: STEP/IGES/BREP to a mesh format is meshed at `draft` whatever `--quality` says, and every export carries a trial note (FBX gets draft only). Before a batch, convert one of its files with `convert --json`; when the result has `trialExport: true`, tell the user before converting the rest that STEP/IGES/BREP parts will be meshed at draft quality and carry a trial note.' + NO_KEYS],
+    [/^- Trial: .*$/m, '- Without a licence nothing is limited in time: 10 conversions at full quality. After that 3 trial exports a day are written; a file past them is left out (`trialLeftOut`, exit code 4). In a trial export, STEP/IGES/BREP to a mesh format is meshed at `draft` whatever `--quality` says, and every export carries a trial note (FBX gets draft only). Before a batch, convert one of its files with `convert --json`; when the result has `trialExport: true`, tell the user before converting the rest that STEP/IGES/BREP parts will be meshed at draft quality and carry a trial note.' + NO_KEYS],
   ],
 };
 const forOpenAI = (skill, key, desktop) => {

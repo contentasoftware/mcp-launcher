@@ -16,7 +16,7 @@ agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP 
 ### MCP mode (`--mcp`, or no arguments)
 
 Delegates via safe arg-array spawn (`shell: false`) to `aivideoenhancer serve` over stdio, exposing
-`rescue_old_tape` and the rest of AI Video Enhancer Studio's MCP tools: `enhance_video`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
+`rescue_old_tape` and the rest of AI Video Enhancer Studio's MCP tools: `enhance_video`, `try_video_fix`, `rescue_old_tape`, `get_file_info`, `get_status`, `list_presets`, `list_formats`, `get_license_status`, `register_license`.
 
 If AI Video Enhancer Studio is not installed yet (or on Linux/macOS), the launcher serves a single `get_started` tool
 with `winget` guidance and the VHS restoration download link.
@@ -82,7 +82,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/ai-video-enhancer/cli.m
 - The starter itself sends nothing over the network and writes nothing to disk. It finds `aivideoenhancer.exe`
   (`CONTENTASOFT_AIVE_EXE`, `%LOCALAPPDATA%\Programs\AIVideoEnhancerStudio`, `PATH`, or Program Files) and
   runs it with an explicit argument array (`shell: false`).
-- The free trial has no end date: the first 5 full exports per PC are clean and full resolution, later ones are watermarked and capped at 1280x720; 10-second clips (`--clip`) stay free. `aivideoenhancer status` shows how many full exports are left. Nothing stops working; a licence removes the limits.
+- The free trial has no end date: the first 5 full exports per PC are clean and full resolution, later ones are watermarked and capped at 1280x720; 10-second clips (`--clip`) stay free. `aivideoenhancer status` shows how many full exports are left. A licence removes the limits.
 - Buy once or subscribe: https://www.contenta-software.com/aivideoenhancer/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=rescue-old-tape
 - After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on AI Video Enhancer Studio's Register page or run `aivideoenhancer register <email> <key>` in a terminal.
 - Privacy policy: https://www.contenta-software.com/aivideoenhancer/privacy.php

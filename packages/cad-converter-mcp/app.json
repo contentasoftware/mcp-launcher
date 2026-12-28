@@ -23,6 +23,9 @@
   "tools": [
     "convert_cad",
     "web_ready_glb",
+    "print_ready_stl",
+    "try_sample_part",
+    "get_step_tree",
     "detect_format",
     "get_file_info",
     "list_formats",
@@ -36,5 +39,5 @@
     "bake_ao",
     "register_license"
   ],
-  "trial": "The free trial has no end date: the first 10 conversions per PC come out at full quality (plus a newsletter bonus); after that STEP/IGES/BREP to a mesh is meshed at draft quality and every export carries a trial note. Nothing stops working; a licence removes the limits."
+  "trial": "The free trial has no end date: the first 10 conversions per PC come out at full quality (plus a newsletter bonus); after that the command line, watch folders and this server together write 3 trial exports a day: STEP/IGES/BREP to a mesh is meshed at draft quality and every export carries a trial note. A licence removes the limits."
 }

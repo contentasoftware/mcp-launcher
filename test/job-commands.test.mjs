@@ -38,7 +38,7 @@ test('each command has a frontmatter description and argument-hint', () => {
 });
 
 test('bodies name only the six allowed tools', () => {
-  assert.ok(!cadTools.includes('print_ready_stl'), 'apps.json cad.tools must not include print_ready_stl');
+  assert.ok(cadTools.includes('print_ready_stl'), 'apps.json cad.tools must list print_ready_stl (released in 1.2.8)');
   for (const { file, markdown } of commands()) {
     const named = cadTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
     assert.ok(named.length > 0, `${file}: names no tool`);
