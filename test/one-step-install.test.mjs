@@ -41,7 +41,9 @@ const coworkSentence = 'In Cowork, paste the line into the Run box (Windows key 
 
 /** The launcher as build.mjs packages it for one app (index.js beside app.json and package.json); `edit` changes app.json. */
 let loads = 0;
-function load(key, edit = (a) => a) {
+// The shipped apps carry no install entry while the clean PC check is pending; the feature is tested with one put in.
+const withEntry = (a) => ({ ...a, install: { winget: { id: storeIds[a.key], source: 'msstore' } } });
+function load(key, edit = withEntry) {
   const app = edit(structuredClone(apps.find((a) => a.key === key)));
   const dir = path.join(tmp, `node-${key}-${loads++}`);
   fs.mkdirSync(dir);
@@ -58,9 +60,16 @@ const lineCount = (text) => text.split('\n').filter((l) => /\bwinget\b/.test(l) 
 
 // ── 1. apps.json and the line ───────────────────────────────────────────────────
 
-test('apps.json: every app has an install entry with its Microsoft Store id and the msstore source', () => {
+test('apps.json: no app ships the Store install line before its clean PC check has passed', () => {
   assert.deepEqual(keys.sort(), Object.keys(storeIds).sort());
-  for (const app of apps) assert.deepEqual(app.install, { winget: { id: storeIds[app.key], source: 'msstore' } }, app.key);
+  for (const app of apps) {
+    assert.equal(app.install, undefined, `${app.key}: see docs/install-line-clean-pc.md before adding it back`);
+    const { L } = load(app.key, (a) => a);
+    assert.equal(L.installCommand(), null);
+    assert.doesNotMatch(missing(L), /winget|msstore|Cowork, paste/);
+    assert.ok(missing(L).includes(L.withAttribution(app.downloadUrl)), `${app.key}: the download page stays`);
+    assert.doesNotMatch(fs.readFileSync(path.join(root, 'packages', app.package.split('/').pop(), 'app.json'), 'utf8'), /msstore/);
+  }
 });
 
 test('installCommand: the approved line for each app', () => {
@@ -157,7 +166,7 @@ test('launcher.js: every process it starts is "<exe> serve"; winget is only text
 });
 
 test('stub.ps1: one process start, of "<exe> serve" (through tool-filter.ps1 when present); winget is only text', () => {
-  for (const app of apps) {
+  for (const app of apps.map(withEntry)) {
     const script = stubPs1(app, version);
     assert.equal((script.match(/Process\]::Start\(/g) || []).length, 1, `${app.key}: one process start`);
     assert.deepEqual(script.match(/\$psi\.FileName = .*/g), ['$psi.FileName = (Join-Path $PSHOME \'powershell.exe\')', '$psi.FileName = $exe']);

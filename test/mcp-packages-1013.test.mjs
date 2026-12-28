@@ -11,7 +11,7 @@ import { trial, trialTail, withMcpAttribution, attributedBuyUrl, afterBuyingLine
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
 
-const TARGET_VERSION = '1.0.13';
+const TARGET_VERSION = '1.0.14';
 const LANDING_URL = 'https://www.contenta-software.com/aivideoenhancer/landings/vhs-restoration.php?utm_source=npm&utm_medium=cli&utm_campaign=rescue-old-tape';
 
 const MAIN_PACKAGES = [
@@ -25,9 +25,9 @@ const starterDir = path.join(root, 'packages', 'rescue-old-tape');
 
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 
-test('all four @contentasoft/*-mcp package.json and registry server.json manifests are valid JSON at 1.0.13', () => {
+test('all four @contentasoft/*-mcp package.json and registry server.json manifests are valid JSON at 1.0.14', () => {
   const appsDoc = readJson(path.join(root, 'apps.json'));
-  assert.equal(appsDoc.version, TARGET_VERSION, 'apps.json version must be 1.0.13');
+  assert.equal(appsDoc.version, TARGET_VERSION, 'apps.json version must be 1.0.14');
 
   for (const item of MAIN_PACKAGES) {
     const pkgPath = path.join(root, 'packages', item.dir, 'package.json');
@@ -36,17 +36,17 @@ test('all four @contentasoft/*-mcp package.json and registry server.json manifes
 
     const pkg = readJson(pkgPath);
     assert.equal(pkg.name, item.name, `${item.dir} package name`);
-    assert.equal(pkg.version, TARGET_VERSION, `${item.dir} package.json version must be 1.0.13`);
+    assert.equal(pkg.version, TARGET_VERSION, `${item.dir} package.json version must be 1.0.14`);
     assert.deepEqual(pkg.bin, { [item.bin]: 'index.js' }, `${item.dir} bin mapping`);
 
     const reg = readJson(regPath);
-    assert.equal(reg.version, TARGET_VERSION, `registry/${item.key}.server.json version must be 1.0.13`);
+    assert.equal(reg.version, TARGET_VERSION, `registry/${item.key}.server.json version must be 1.0.14`);
     assert.match(reg.description, /^.{1,100}$/u, `registry/${item.key}.server.json description: the MCP registry refuses more than 100 characters`);
     assert.equal(reg.packages?.[0]?.identifier, item.name, `registry/${item.key}.server.json package identifier`);
-    assert.equal(reg.packages?.[0]?.version, TARGET_VERSION, `registry/${item.key}.server.json package version must be 1.0.13`);
+    assert.equal(reg.packages?.[0]?.version, TARGET_VERSION, `registry/${item.key}.server.json package version must be 1.0.14`);
 
     const smithery = fs.readFileSync(smitheryPath, 'utf8');
-    assert.ok(smithery.includes(`${item.name}@${TARGET_VERSION}`), `${item.dir} smithery.yaml must pin @1.0.13`);
+    assert.ok(smithery.includes(`${item.name}@${TARGET_VERSION}`), `${item.dir} smithery.yaml must pin @1.0.14`);
   }
 });
 

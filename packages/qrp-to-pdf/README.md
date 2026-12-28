@@ -29,7 +29,7 @@ For a custom installation, set `CONTENTASOFT_CC_EXE` to the full executable path
 ### Claude Code
 
 ```cmd
-claude mcp add qrp-to-pdf -- cmd /c npx -y @contentasoft/qrp-to-pdf@1.0.13
+claude mcp add qrp-to-pdf -- cmd /c npx -y @contentasoft/qrp-to-pdf@1.0.14
 ```
 
 ### Claude Desktop and Cursor
@@ -40,7 +40,7 @@ If you already have an `mcpServers` section, add just the `qrp-to-pdf` entry.
 ```json
 {
   "mcpServers": {
-    "qrp-to-pdf": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/qrp-to-pdf@1.0.13"] }
+    "qrp-to-pdf": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/qrp-to-pdf@1.0.14"] }
   }
 }
 ```
@@ -48,7 +48,7 @@ If you already have an `mcpServers` section, add just the `qrp-to-pdf` entry.
 ### Codex
 
 ```cmd
-codex mcp add qrp-to-pdf -- cmd /c npx -y @contentasoft/qrp-to-pdf@1.0.13
+codex mcp add qrp-to-pdf -- cmd /c npx -y @contentasoft/qrp-to-pdf@1.0.14
 ```
 
 ### Try a request

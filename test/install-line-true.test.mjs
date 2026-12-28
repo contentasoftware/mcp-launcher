@@ -30,12 +30,11 @@ for (const app of apps) {
   };
 
   for (const [name, [missing, ...found]] of Object.entries(replies)) {
-    test(app.key + ' ' + name + ' warns about prompts after the Store line and before the download', () => {
-      const line = launcher.installCommand();
-      assert.ok(line && missing.includes(line));
-      assert.equal(missing.split(prompts).length, 2, 'expected the approved Store warning once');
-      assert.ok(missing.indexOf(line) < missing.indexOf(prompts));
-      assert.ok(missing.indexOf(prompts) < missing.indexOf(launcher.withAttribution(app.downloadUrl)));
+    test(app.key + ' ' + name + ' gives the download page and no Store line while the clean PC check is pending', () => {
+      assert.equal(launcher.installCommand(), null);
+      assert.doesNotMatch(missing, /winget|msstore/);
+      assert.ok(!missing.includes(prompts));
+      assert.ok(missing.includes(launcher.withAttribution(app.downloadUrl)));
     });
 
     test(app.key + ' ' + name + ' gives the same session advice whenever the app is found', () => {
@@ -56,7 +55,7 @@ for (const app of apps) {
     assert.ok(note.includes('The install line goes live only when the table in [the clean PC record](../../docs/install-line-clean-pc.md) has a completed, passing row for this app.'));
     const record = read('docs/install-line-clean-pc.md');
     const row = '| ' + (app.appName || app.product) + ' |';
-    assert.ok(record.includes(row + ' `' + launcher.installCommand() + '` |'));
+    assert.ok(record.includes(row + ' `winget install --id '), 'the held line stays in the record for ' + app.key);
     assert.ok(record.split('## Results\n')[1]?.includes(row), 'missing results row for ' + app.key);
   });
 }

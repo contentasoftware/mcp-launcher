@@ -33,7 +33,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/cad-converter/cli.md (t
 Claude Code (Windows):
 
 ```
-claude mcp add cad-converter -- cmd /c npx -y @contentasoft/cad-converter-mcp@1.0.13
+claude mcp add cad-converter -- cmd /c npx -y @contentasoft/cad-converter-mcp@1.0.14
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -41,7 +41,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "cad-converter": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/cad-converter-mcp@1.0.13"] }
+    "cad-converter": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/cad-converter-mcp@1.0.14"] }
   }
 }
 ```
@@ -51,17 +51,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "cad-converter": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/cad-converter-mcp@1.0.13"] }
+    "cad-converter": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/cad-converter-mcp@1.0.14"] }
   }
 }
 ```
 
-Codex (`codex mcp add cad-converter -- cmd /c npx -y @contentasoft/cad-converter-mcp@1.0.13`, or `~/.codex/config.toml`):
+Codex (`codex mcp add cad-converter -- cmd /c npx -y @contentasoft/cad-converter-mcp@1.0.14`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.cad-converter]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/cad-converter-mcp@1.0.13"]
+args = ["/c", "npx", "-y", "@contentasoft/cad-converter-mcp@1.0.14"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

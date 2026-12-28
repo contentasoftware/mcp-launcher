@@ -14,12 +14,6 @@
   "websiteUrl": "https://www.contenta-converter.com/",
   "downloadUrl": "https://www.contenta-converter.com/download.php",
   "privacyUrl": "https://www.contenta-converter.com/privacy.php",
-  "install": {
-    "winget": {
-      "id": "XP9LW30VP3QWJN",
-      "source": "msstore"
-    }
-  },
   "networkNote": "ai_transform sends the image to Google Gemini with your own Gemini API key.",
   "tools": [
     "convert_image",

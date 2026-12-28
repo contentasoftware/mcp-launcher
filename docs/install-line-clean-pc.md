@@ -6,6 +6,9 @@ Inside Sandbox, `winget --version` and `winget source list` were both **not run*
 Store availability is unknown. No winget command ran on the licensed host.
 Bruno must complete the manual check before release.
 
+On 2026-12-28 Bruno had the line removed from all four apps for 1.0.14. To bring one back after a pass, add
+`"install": { "winget": { "id": "<id below>", "source": "msstore" } }` to the app in `apps.json`.
+
 The install line goes live only when the results table has a completed, passing
 row for that app. A pending row or a test with a stand-in does not count.
 If the Store requires a Microsoft account or the clean PC run fails, remove the

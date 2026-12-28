@@ -13,12 +13,6 @@
   "websiteUrl": "https://www.contenta-software.com/3dcadconverter/",
   "downloadUrl": "https://www.contenta-software.com/3dcadconverter/download.php",
   "privacyUrl": "https://www.contenta-software.com/3dcadconverter/privacy.php",
-  "install": {
-    "winget": {
-      "id": "XPFFX7DPP437CL",
-      "source": "msstore"
-    }
-  },
   "networkNote": "",
   "tools": [
     "convert_cad",

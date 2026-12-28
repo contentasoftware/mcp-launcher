@@ -32,7 +32,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/videorecompress/cli.md 
 Claude Code (Windows):
 
 ```
-claude mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.13
+claude mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.14
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -40,7 +40,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "videorecompress-studio": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.13"] }
+    "videorecompress-studio": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.14"] }
   }
 }
 ```
@@ -50,17 +50,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "videorecompress-studio": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.13"] }
+    "videorecompress-studio": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.14"] }
   }
 }
 ```
 
-Codex (`codex mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.13`, or `~/.codex/config.toml`):
+Codex (`codex mcp add videorecompress-studio -- cmd /c npx -y @contentasoft/videorecompress-mcp@1.0.14`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.videorecompress-studio]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.13"]
+args = ["/c", "npx", "-y", "@contentasoft/videorecompress-mcp@1.0.14"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

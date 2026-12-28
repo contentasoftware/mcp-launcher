@@ -3,7 +3,7 @@
   "name": "com.contenta-software/step-to-web-glb",
   "title": "STEP to Web-Ready GLB (3D CAD Converter)",
   "description": "Convert STEP files to web-ready GLB on Windows 10/11 with a configurable size target.",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "websiteUrl": "https://www.contenta-software.com/3dcadconverter/",
   "repository": {
     "url": "https://github.com/contentasoftware/mcp-launcher",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@contentasoft/step-to-web-glb",
-      "version": "1.0.13",
+      "version": "1.0.14",
       "transport": {
         "type": "stdio"
       }

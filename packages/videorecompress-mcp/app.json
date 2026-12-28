@@ -13,12 +13,6 @@
   "websiteUrl": "https://www.contenta-software.com/videorecompress/",
   "downloadUrl": "https://www.contenta-software.com/videorecompress/download.php",
   "privacyUrl": "https://www.contenta-software.com/videorecompress/privacy.php",
-  "install": {
-    "winget": {
-      "id": "XPFD8TK4Q1S8KL",
-      "source": "msstore"
-    }
-  },
   "networkNote": "",
   "tools": [
     "recompress_video",

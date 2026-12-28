@@ -13,12 +13,6 @@
   "websiteUrl": "https://www.contenta-software.com/aivideoenhancer/",
   "downloadUrl": "https://www.contenta-software.com/aivideoenhancer/download.php",
   "privacyUrl": "https://www.contenta-software.com/aivideoenhancer/privacy.php",
-  "install": {
-    "winget": {
-      "id": "XP9K52T0JDGBMG",
-      "source": "msstore"
-    }
-  },
   "networkNote": "",
   "tools": [
     "enhance_video",

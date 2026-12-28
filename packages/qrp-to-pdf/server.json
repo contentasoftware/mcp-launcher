@@ -3,7 +3,7 @@
   "name": "com.contenta-software/qrp-to-pdf",
   "title": "QuickReport (.qrp) to PDF (Contenta Converter)",
   "description": "Convert QuickReport (.qrp) files to PDF individually or in batches on Windows 10/11.",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "websiteUrl": "https://www.contenta-converter.com/",
   "repository": {
     "url": "https://github.com/contentasoftware/mcp-launcher",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@contentasoft/qrp-to-pdf",
-      "version": "1.0.13",
+      "version": "1.0.14",
       "transport": {
         "type": "stdio"
       }
