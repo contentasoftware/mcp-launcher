@@ -40,7 +40,7 @@ const skillEdits = {
   cc: [
     ['contenta ai-transform <input> --prompt "..." [--output path]   # needs GEMINI_API_KEY\n', ''],
     ['contenta ai-transform <input> --remove-background [--bg-mode white|transparent|custom --bg-color #RRGGBB]\n', ''],
-    [" and opt-in `ai-transform` / `ai_transform` (which requires the user's own `GEMINI_API_KEY`) use the network.", ' uses the network.'],
+    [" Opt-in `ai-transform` / `ai_transform` sends the image to Google and requires the user's own `GEMINI_API_KEY`.", ''],
     [', a malformed profile, or no Gemini key; nothing was done)', ', or a malformed profile; nothing was done)'],
     ["- `ai-transform` sends the image to Google and bills the user's own Gemini key; confirm before using it. `--prompt` is required unless `--remove-background` is given.\n", ''],
     ['then output carries one, including `ai-transform` results.', 'then output carries one.'],

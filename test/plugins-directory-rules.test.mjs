@@ -393,3 +393,17 @@ for (const key of ['vr', 'aive', 'cad']) {
     assert.ok(read(key, 'README.md').includes(`with the tools ${app.tools.map((t) => `\`${t}\``).join(', ')}.`));
   });
 }
+
+// 3. "A safety or privacy claim that the tools contradict" (Contenta Converter 1.0.14, 2026-12-28): the skill said
+//    "zero uploads" and that only license registration uses the network, while the app sends usage statistics.
+test('no plugin claims to be offline or silent on the network, and the photo skill names the statistics', () => {
+  const claim = /zero[- ]uploads?|GDPR|\bonly\b[^.,]{0,80}\buses? the (network|internet)|never (goes|connects) online|no data leaves/i;
+  for (const [key, name] of Object.entries(pluginName)) {
+    const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+    for (const file of walk(path.join(out, name)).filter((f) => /\.(md|json)$/.test(f))) {
+      assert.doesNotMatch(fs.readFileSync(file, 'utf8'), claim, `${key}: ${path.basename(file)}`);
+    }
+  }
+  const skill = fs.readFileSync(path.join(out, pluginName.cc, 'skills', skillName.cc, 'SKILL.md'), 'utf8');
+  assert.match(skill, /sends usage statistics and crash reports/);
+});
