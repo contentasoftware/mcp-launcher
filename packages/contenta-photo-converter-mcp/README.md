@@ -22,6 +22,12 @@ This package is a small launcher. It finds Contenta Converter on your PC (`conte
 | `create_pdf_album` / `create_slideshow` / `merge_pdfs` | Build PDF albums, slideshows, and merged PDFs locally. |
 | `read_metadata` / `write_metadata` | Read and update image metadata (EXIF/XMP/IPTC). |
 
+## What to ask your agent
+
+- Make every photo in my Products folder a 2000 x 2000 square on a white background for Amazon.
+- Convert the HEIC photos from my iPhone to JPG so I can email them.
+- Shrink these listing photos to under 500 KB each.
+
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
 

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trial, trialTail, launcherTrialText, reference, withMcpAttribution, attributedBuyUrl, afterBuyingLine } from './texts.mjs';
+import { askExamples, trial, trialTail, launcherTrialText, reference, withMcpAttribution, attributedBuyUrl, afterBuyingLine } from './texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { version, apps } = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8'));
@@ -33,6 +33,7 @@ const toolHighlights = {
 | Tool | What it does |
 | --- | --- |
 | \`rescue_old_tape\` | Restore captured VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) on **any Windows PC** — **AI Video Enhancer Studio 2026.7.38+**. |
+| \`try_video_fix\` | Compare the original with the fix in a free 10-second preview clip before exporting the full video. |
 | \`enhance_video\` | AI upscaling, denoising, stabilizing, and frame-rate conversion. **Note:** an **NVIDIA RTX GPU is still required for AI upscaling**. |
 | \`get_file_info\` / \`get_status\` / \`list_presets\` | Inspect resolution, duration, frame rate, interlacing (\`isInterlaced\`), trial balance, and available presets. |
 `,
@@ -55,6 +56,11 @@ const toolHighlights = {
 | \`estimate_savings\` | Preview expected output size and reduction before running a compression job. |
 | \`get_file_info\` / \`list_presets\` / \`list_formats\` | Inspect codec, resolution, HDR metadata, and available presets/formats. |
 `,
+};
+
+const toolHints = {
+  cad: 'Your agent can use `web_ready_glb` to turn a STEP file into a GLB for the web in one call.',
+  aive: 'Your agent can restore a tape with `rescue_old_tape` or preview a fix for shaky footage with `try_video_fix`, each in one call.',
 };
 
 for (const app of apps) {
@@ -119,6 +125,10 @@ This package is a small launcher. It finds ${appName} on your PC (\`${app.exe}\`
 \`%LOCALAPPDATA%\\Programs\\${app.installFolder}\` or on your \`PATH\`) and runs the app's own MCP server
 (\`${app.exe.replace('.exe', '')} serve\`) over stdio. Tools: ${tools.map((t) => `\`${t}\``).join(', ')}.
 ${toolHighlights[app.key] || ''}
+## What to ask your agent
+
+${askExamples[app.key].map(prompt => `- ${prompt}`).join('\n')}
+${toolHints[app.key] ? `\n${toolHints[app.key]}\n` : ''}
 If the app is not installed yet, the launcher serves a single \`get_started\` tool that gives your agent the
 download link and the install steps instead.
 

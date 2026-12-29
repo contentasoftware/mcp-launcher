@@ -22,6 +22,14 @@ This package is a small launcher. It finds 3D CAD Converter on your PC (`cadconv
 | `batch_convert_cad` | Convert a whole folder of 3D/CAD files in one call. |
 | `get_file_info` / `get_bom` / `render_model` | Inspect parts, dimensions, triangle count, bill of materials, and preview renders without converting. |
 
+## What to ask your agent
+
+- Convert every STEP file in this folder to GLB so my customer can view the parts in a browser.
+- What are the overall dimensions of this STEP assembly, in millimetres?
+- Convert these IGES files from our supplier to STEP.
+
+Your agent can use `web_ready_glb` to turn a STEP file into a GLB for the web in one call.
+
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
 

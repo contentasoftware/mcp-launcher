@@ -21,6 +21,12 @@ This package is a small launcher. It finds VideoRecompress Studio on your PC (`v
 | `estimate_savings` | Preview expected output size and reduction before running a compression job. |
 | `get_file_info` / `list_presets` / `list_formats` | Inspect codec, resolution, HDR metadata, and available presets/formats. |
 
+## What to ask your agent
+
+- Shrink the videos in my phone backup folder and tell me how much space I got back.
+- Compress my drone footage, but test one clip first and show me the quality score.
+- Make this video small enough to send on WhatsApp.
+
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
 

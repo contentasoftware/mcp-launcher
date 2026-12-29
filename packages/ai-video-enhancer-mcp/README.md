@@ -18,8 +18,17 @@ This package is a small launcher. It finds AI Video Enhancer Studio on your PC (
 | Tool | What it does |
 | --- | --- |
 | `rescue_old_tape` | Restore captured VHS, Hi8, and MiniDV tapes (deinterlace + clean + H.264 MP4) on **any Windows PC** — **AI Video Enhancer Studio 2026.7.38+**. |
+| `try_video_fix` | Compare the original with the fix in a free 10-second preview clip before exporting the full video. |
 | `enhance_video` | AI upscaling, denoising, stabilizing, and frame-rate conversion. **Note:** an **NVIDIA RTX GPU is still required for AI upscaling**. |
 | `get_file_info` / `get_status` / `list_presets` | Inspect resolution, duration, frame rate, interlacing (`isInterlaced`), trial balance, and available presets. |
+
+## What to ask your agent
+
+- Clean up and upscale the old family videos I copied from VHS tapes.
+- Steady this shaky GoPro clip.
+- Make a before-and-after video so I can see the difference.
+
+Your agent can restore a tape with `rescue_old_tape` or preview a fix for shaky footage with `try_video_fix`, each in one call.
 
 If the app is not installed yet, the launcher serves a single `get_started` tool that gives your agent the
 download link and the install steps instead.
