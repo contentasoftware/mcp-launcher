@@ -233,7 +233,7 @@ for (const app of apps) {
     homepage: app.websiteUrl,
     repository: 'https://github.com/contentasoftware/mcp-launcher',
     license: 'MIT',
-    keywords: [...new Set(['windows', 'batch', 'local', ...app.summary.split(/[ ,/]+/).map((w) => w.toLowerCase()).filter((w) => w.length > 3)])].slice(0, 7),
+    keywords: [...new Set(['windows', 'batch', 'local', ...app.summary.split(/[ ,/]+/).map((w) => w.toLowerCase()).filter((w) => w.length > 3 && !['with', 'from', 'that', 'this', 'your', 'into'].includes(w))])].slice(0, 7),
     extensions: {
       'com.openai': {
         interface: {
