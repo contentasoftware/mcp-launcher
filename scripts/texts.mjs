@@ -131,15 +131,16 @@ const markedResult = {
   aive: 'came out watermarked or capped',
   cad: 'came out at draft quality or with the trial note',
 };
+const inspectionRule = 'Stop after inspection unless the user asks for a converted copy.';
+
 export function priceNotes(key, appName, pluginName, commands, { noApp = true } = {}) {
   if (!skillPriceNote[key]) throw new Error(`Unknown app key: ${key}`);
-  const conditional = commands.flatMap(({ file, markdown }) => {
-    const m = markdown.match(/^If the user then wants (.+?), tell them, once and plainly: /m);
-    return m ? [`\`/${pluginName}:${file.replace(/\.md$/, '')}\` adds it only if you then want ${m[1]}.`] : [];
-  });
+  const conditional = commands
+    .filter(({ markdown }) => markdown.includes(inspectionRule))
+    .map(({ file }) => `\`/${pluginName}:${file.replace(/\.md$/, '')}\``);
   return `**Lines about the price in answers.** The plugin's commands, its skill and the app's own tools can add a line about the price or the licence of ${appName} to an answer. Where and when:
 
-- Each command listed under Commands ends its answer with one line, once: what is free on this PC and the price of a licence, with a link to the prices page. It says this with or without a licence.${conditional.length ? ` ${conditional.join(' ')}` : ''} Where it applies, a command also says what the trial does to its result. Where the app's tools are missing, a command gives the free download link once (none to someone without a Windows PC), and never says that a licence is needed to keep using the app.
+- When you use the trial, a command can explain the export limits and give the price, purchase link and registration step together. Registered customers receive no purchase offer. A command gives at most one offer per job and none if the licence status is unknown.${conditional.length ? ` For ${conditional.join(', ')}, inspection alone gives no offer. You must ask for a converted copy first.` : ''} Where the app's tools are missing, a command gives the free download link once (none to someone without a Windows PC), and never says that a licence is needed to keep using the app.
 - The skill: on the trial, ${skillPriceNote[key]}, with a link to the buy page.
 - The app: a tool result that ${markedResult[key]} carries one trial notice with the buy link (newer app versions also name the price). \`get_license_status\` returns the trial state and can include the buy link and the price.
 - With a licence, the skill and the app add none of these.${noApp ? `\n- ${noAppNote}` : ''}`;
@@ -321,7 +322,7 @@ export function listingDescription(app) {
 export const noToolsLine = (app) => {
   const name = app.appName || app.product;
   const link = withMcpAttribution(app.downloadUrl, 'plugin_command');
-  return `If none of the tools named above is in your tool list (a chat in a browser or on a phone, a Mac, or ${name} not installed), do not pretend that ${name} ran: call \`get_started\` if it is in the list. Otherwise help with the tools you have here and say that the result was not made by ${name}; then say once that ${name} does this on the user's own Windows PC, with a free trial: ${link} (if the user is on a Mac, on Linux or on a Chromebook, has only a phone or tablet, or has no Windows PC, say that ${name} is Windows only and give no link). Give this link and the prices link exactly as written here; do not search the web or the site for another link to ${name}, and never say that a licence is needed to keep using it.`;
+  return `If none of the tools named above is in your tool list (a chat in a browser or on a phone, a Mac, or ${name} not installed), do not pretend that ${name} ran: call \`get_started\` if it is in the list. Otherwise help with the tools you have here and say that the result was not made by ${name}; then say once that ${name} does this on the user's own Windows PC, with a free trial: ${link} (if the user is on a Mac, on Linux or on a Chromebook, has only a phone or tablet, or has no Windows PC, say that ${name} is Windows only and give no link). Use the download link exactly as written when applicable. Do not search the web or the site for another link to ${name}, and never say that a licence is needed to keep using it. Stop here with no purchase offer.`;
 };
 
 /** The app's entry in apps.json, for the job commands' no-tools paragraph. */
@@ -340,14 +341,31 @@ export function claudeInstall(pluginName) {
     cliAdd: `claude plugin marketplace add contentasoftware/${repo}`, cliInstall: `claude plugin install ${pluginName}@${repo}` };
 }
 
+/** A single reply for the whole job, including batches and follow-up exports. */
+function purchaseInstructions(resultRule, fallback) {
+  return [
+    'Report only files the tool wrote and details it returned. For refused inputs say no file was written and give the reason. Never infer success from a request or estimate.',
+    'If the app reports that this PC is registered, give no purchase offer. If the licence state is unknown, do not guess and give no offer.',
+    'Only offer after a job result and a confirmed trial. Skip estimates. Trust the result over predictions. ' + resultRule,
+    'On the trial, explain what happened to this file and what the next export will produce. Give the price, buy link and register_license step together in one message, once.',
+    'Prefer the returned trialNotice, price and buyUrl over status listPriceUsd and buyUrl. Keep the link exactly as returned. Merge any notice into one offer per job, including batches and follow-ups.',
+    'After purchase, use register_license with the purchase email and licence key.',
+    'After successful registration, keep clean files. On request retry only refused or limited exports and report the new result without another offer.',
+    'Older tools, confirmed trial only. Use this fallback only for missing fields. ' + fallback,
+  ].join('\n');
+}
+
 /**
  * CAD only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only tools
  * the CAD MCP server has had since 1.2.5, plus web_ready_glb (one call, 2026-12-25) with a convert_cad
- * fallback for an app without it, and says the free count and the price once, in plain words.
+ * fallback for an app without it.
  * `price` is priceLine('cad'); `freeCount` is the full-quality free conversions per PC (see trial.cad).
  */
 export function cadJobCommands({ price, freeCount, app = appEntry('cad') }) {
-  const offer = `Your first ${freeCount} conversions on this PC are free at full quality. After that you get trial exports: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note. A licence removes both: ${endStop(price)}`;
+  const offer = purchaseInstructions(
+    'For trialLeftOut report no output. Check trialExport or trialExports for written files. With nextExportWarning, identify the last clean full-quality file and explain the next export’s trial note. Draft meshing applies only to STEP, IGES or BREP parts going to mesh.',
+    `Your first ${freeCount} conversions on this PC are free at full quality. After that you get trial exports: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note. A licence removes both: ${endStop(price)}`,
+  );
   const cmd = (file, description, hint, lines) => jobCmd(file, description, hint, lines, app);
   return [
     cmd('printable-stl.md', 'Make this STEP printable (STL)', '<STEP/IGES file or folder>', [
@@ -357,39 +375,41 @@ export function cadJobCommands({ price, freeCount, app = appEntry('cad') }) {
       '2. For a folder, call `batch_convert_cad` with `input_dir` set to the folder and format `stl`, quality `fine`, up_axis `z` and units `mm`.',
       '3. Tell the user where each STL was written, its triangle count and its file size. If a file failed, say which one and why, in one line.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ]),
     cmd('web-ready-glb.md', 'Make this model web-ready (GLB under 1 MB)', '<3D file>', [
       'Make $ARGUMENTS small enough to show on a web page.',
       '',
       '1. Call `web_ready_glb` with `input_path` set to the file and max_mb `1`. Write the GLB next to the source with `output_dir` unless the user named another place. If `web_ready_glb` is not in this server\'s tool list (an older app), call `convert_cad` instead with `input_path` set to the file, format `glb`, compress `true`, max_size_mb `1`, up_axis `y` and the same `output_dir`.',
-      '2. From the result, report withinBudget, outputBytes (as a size in KB or MB), and trianglesBefore and trianglesAfter.',
-      '3. If withinBudget is false, say plainly that the file is still over 1 MB and give its size. Do not call it a success.',
-      '4. Tell the user the compressed GLB opens in three.js, Babylon.js and Blender 3.0 or later.',
+      '2. Only for a written GLB, give its path and report available details: withinBudget, outputBytes (as a size in KB or MB), and trianglesBefore and trianglesAfter.',
+      '3. If a GLB was written but withinBudget is false, say plainly that the file is still over 1 MB and give its size. Do not call it a success.',
+      '4. For a written GLB, say it opens in three.js, Babylon.js and Blender 3.0 or later.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ]),
     cmd('whats-in-this-file.md', 'Show me what is in this file', '<3D file>', [
       'Show the user what is in $ARGUMENTS without converting it.',
       '',
       '1. Call `get_file_info` with `input_path` set to the file.',
       '2. Call `render_model` with `input_path` set to the file, views `["iso"]` and an `output_path` PNG next to the source, for one picture of the model.',
-      '3. Answer in a few lines: the parts it contains, its overall size in mm (width x depth x height), its triangle count, and where the picture is.',
+      '3. Summarize the parts, overall size in mm (width x depth x height) and triangle count when available. Give the picture path only if written.',
       '',
       'This does not convert anything, so it does not use up any free conversions.',
-      `If the user then wants a converted copy, tell them, once and plainly: ${offer}`,
+      inspectionRule,
+      offer,
     ]),
   ];
 }
 
 /**
- * AIVE only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
- * rescue_old_tape (one call, 2026-12-25, with an enhance_video fallback for an app without it), enhance_video, get_file_info, list_presets and get_license_status, and says the free-export count and the price
- * once. The first result is a free 10-second clip with a before/after video (a clip uses no free export; see
+ * AIVE only: the first result is a free 10-second clip with a before/after video (a clip uses no free export; see
  * trial.aive). `price` is priceLine('aive'); `freeExports` is the clean full exports per PC.
  */
 export function aiveJobCommands({ price, freeExports, app = appEntry('aive') }) {
-  const offer = `Your first ${freeExports} full exports on this PC are free, clean and full resolution, and 10-second clips stay free. After that nothing stops working: full exports are watermarked and capped at 1280x720. A licence removes both: ${endStop(price)}`;
+  const offer = purchaseInstructions(
+    'Explain nextFullExport with the offer before asking for consent to process the full video.',
+    `Your first ${freeExports} full exports on this PC are free, clean and full resolution, and 10-second clips stay free. After that nothing stops working: full exports are watermarked and capped at 1280x720. A licence removes both: ${endStop(price)}`,
+  );
   const cmd = (file, description, hint, lines) => jobCmd(file, description, hint, lines, app);
   const clipStart = 'with `clip` set to about a third of the duration in seconds (0 for a video shorter than 30 seconds)';
   return [
@@ -398,22 +418,22 @@ export function aiveJobCommands({ price, freeExports, app = appEntry('aive') }) 
       '',
       '1. Call `get_file_info` with `input_path` set to the file, for its duration, resolution and isInterlaced.',
       `2. Call \`rescue_old_tape\` with \`input_path\` set to the file. Write next to the source with \`output_dir\` unless the user named another place. If \`rescue_old_tape\` is not in this server's tool list (an older app), call \`enhance_video\` instead with \`input_path\` set to the file, preset \`tape_restoration\`, ${clipStart}, and compare \`true\`.`,
-      '3. Tell the user where the restored clip is (clipPath) and where the before/after video is (comparePaths), and ask them to watch the before/after.',
-      '4. Say plainly that this 10-second clip is free: it does not use a free export. Clips from one video can cover up to 30 seconds a day.',
-      '5. Offer the whole tape as a second step: the same `enhance_video` call without `clip`, which uses one full export. Run it only when the user says yes. `get_license_status` shows how many full exports are left.',
+      '3. Share only returned paths (clipPath and comparePaths). If the comparison was written, ask the user to watch it.',
+      '4. If written, say this 10-second clip is free: it does not use a free export. Clips from one video can cover up to 30 seconds a day.',
+      '5. Offer the whole tape as a second step: the same `enhance_video` call without `clip`, which uses one full export. Run it only when the user says yes.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ]),
     cmd('steady-shaky-video.md', 'Steady a shaky video (free 10-second before/after first)', '<video file>', [
       'Steady $ARGUMENTS. Show a free sample before touching the whole video.',
       '',
       '1. Call `get_file_info` with `input_path` set to the file, for its duration and resolution.',
       `2. Call \`enhance_video\` with \`input_path\` set to the file, stabilize \`medium\`, ${clipStart}, and compare \`true\`. It writes next to the source; set \`output_path\` only if the user named another place.`,
-      '3. Tell the user where the steadied clip is (clipPath) and where the before/after video is (comparePaths). Mention that steadying zooms in a little to hide the moving edge of the picture.',
-      '4. Say plainly that this 10-second clip is free: it does not use a free export.',
+      '3. Share only returned paths (clipPath and comparePaths). Mention that steadying zooms in a little to hide the moving edge of the picture.',
+      '4. If written, say this 10-second clip is free: it does not use a free export.',
       '5. Offer the whole video as a second step: the same `enhance_video` call without `clip`, which uses one full export. If the clip still shakes, offer stabilize `strong` instead. Run it only when the user says yes.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ]),
     cmd('whats-in-this-video.md', 'Show me what is in this video', '<video file>', [
       'Show the user what $ARGUMENTS is, without enhancing it.',
@@ -423,7 +443,8 @@ export function aiveJobCommands({ price, freeExports, app = appEntry('aive') }) 
       '3. Say which preset fits: `tape_restoration` when the height is 576 lines or fewer or isInterlaced is true (an old tape, DV or TV capture). Otherwise call `list_presets` and name the one that fits what the user wants to fix.',
       '',
       'This does not enhance or convert anything, so it does not use a free export.',
-      `If the user then wants an enhanced copy, tell them, once and plainly: ${offer}`,
+      inspectionRule,
+      offer,
     ]),
   ];
 }
@@ -439,7 +460,8 @@ const licenceIs = (price) => `A licence is ${endStop(price)}`;
 function jobCmd(file, description, hint, lines, app) {
   const last = lines.reduce((at, l, i) => (/^\d+\. /.test(l) ? i : at), -1);
   if (last < 0) throw new Error(`${file}: no numbered step`);
-  const withFallback = [...lines.slice(0, last + 1), '', noToolsLine(app), ...lines.slice(last + 1)];
+  const status = 'When connected, call `get_license_status` if available before each run. Check license.registered. Use only a licence state reported by the app.';
+  const withFallback = [lines[0], status, ...lines.slice(1, last + 1), '', noToolsLine(app), ...lines.slice(last + 1)];
   return {
     file,
     markdown: `---\ndescription: ${description}\nargument-hint: ${hint}\n---\n\n${withFallback.join('\n')}\n`,
@@ -447,12 +469,13 @@ function jobCmd(file, description, hint, lines, app) {
 }
 
 /**
- * VR only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
- * get_file_info, estimate_savings, recompress_video, batch_recompress and get_license_status, and says the free
- * count and the price once, in the words of trial.vr. `price` is priceLine('vr'); `freeCount` is the free files per PC.
+ * VR only: the plugin's three job commands. `price` is priceLine('vr'); `freeCount` is the free files per PC.
  */
 export function vrJobCommands({ price, freeCount, app = appEntry('vr') }) {
-  const offer = `Your first ${freeCount} files on this PC are free and unrestricted; later ones are watermarked. A batch uses one free file per video. ${licenceIs(price)}`;
+  const offer = purchaseInstructions(
+    'Use trialWatermarked for actual results. Never claim a watermark or make an offer for a stream copy (streamCopied).',
+    `Your first ${freeCount} files on this PC are free and unrestricted; later ones are watermarked and cut at ten minutes. A batch uses one free file per video. ${licenceIs(price)}`,
+  );
   return [
     jobCmd('shrink-for-sharing.md', 'Make this video small enough to send', '<video file> [whatsapp|email]', [
       'Make $ARGUMENTS small enough to send in a chat app or by email.',
@@ -460,10 +483,10 @@ export function vrJobCommands({ price, freeCount, app = appEntry('vr') }) {
       '1. Call `get_file_info` with `input_path` set to the file, for its size, duration and resolution.',
       '2. Pick the preset: `email_attachment` (fits under 25 MB, the Gmail limit) when the user said email, otherwise `whatsapp` (fits under 16 MB, for WhatsApp and other chat apps).',
       '3. Call `estimate_savings` with `input_path` set to the file and that preset, and tell the user the size it will come out at (estimatedOutputSizeFormatted).',
-      '4. Call `recompress_video` with `input_path` set to the file and preset `whatsapp` or preset `email_attachment`. Write next to the source unless the user named another place.',
-      '5. Report the size before (inputSize) and after (outputSize) in MB, and where the new file is (outputPath). If it is still over the limit, say so plainly; do not call it a success.',
+      '4. Ask before processing the full video. Only when the user says yes, call `recompress_video` with `input_path` set to the file and preset `whatsapp` or preset `email_attachment`. Write next to the source unless the user named another place.',
+      '5. For a written copy, report the size before (inputSize) and after (outputSize) in MB, and where the new file is (outputPath). If it is still over the limit, say so plainly; do not call it a success.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ], app),
     jobCmd('free-up-space.md', 'Shrink a folder of videos and show the space saved', '<folder of videos>', [
       'Shrink the videos in $ARGUMENTS and show how much space comes back. Estimate first; touch nothing until the user agrees.',
@@ -473,7 +496,7 @@ export function vrJobCommands({ price, freeCount, app = appEntry('vr') }) {
       '3. Run the batch only when the user says yes: call `batch_recompress` with `input_dir` set to the folder, preset `phone_archive` and `output_dir` set to a new `compressed` folder inside it (or the place the user named). The originals are kept.',
       '4. Report the total space saved: the size of the source videos minus the size of the new files listed in `outputs` (`get_file_info` gives a file size). Say how many videos were done and name any that failed.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ], app),
     jobCmd('whats-in-this-video.md', 'Show me what is in this video', '<video file>', [
       'Show the user what $ARGUMENTS is, without changing it.',
@@ -483,19 +506,21 @@ export function vrJobCommands({ price, freeCount, app = appEntry('vr') }) {
       '3. Say whether it is worth shrinking: an H.264 or older file, or a high bitrate for its resolution, usually gets much smaller.',
       '',
       'This only reads the file, so it does not use a free file.',
-      `If the user then wants a smaller copy, tell them, once and plainly: ${offer}`,
+      inspectionRule,
+      offer,
     ], app),
   ];
 }
 
 /**
- * CC only: the plugin's three job commands (written to commands/ by build-plugins.mjs). Each names only
- * batch_convert, create_pdf_album, detect_format, get_file_info, convert_image and get_license_status, and says
- * the free count and the price once, in the words of trial.cc (PDF albums are always marked on the trial).
+ * CC only: the plugin's three job commands. PDF albums are always marked on the trial.
  * `price` is priceLine('cc'); `freeCount` is the clean outputs per PC.
  */
 export function ccJobCommands({ price, freeCount, app = appEntry('cc') }) {
-  const offer = `Your first ${freeCount} outputs on this PC come out clean; later ones carry a trial watermark. A batch uses one per file. ${licenceIs(price)}`;
+  const offer = purchaseInstructions(
+    'PDF albums are always marked on the trial, even with clean outputs left.',
+    `Your first ${freeCount} outputs on this PC come out clean; later ones carry a trial watermark. A batch uses one per file. ${licenceIs(price)}`,
+  );
   return [
     jobCmd('email-size-photos.md', 'Make these photos small enough to email', '<folder or photos> [size per photo, e.g. 500KB]', [
       'Make the photos in $ARGUMENTS small enough to attach to an email.',
@@ -503,17 +528,16 @@ export function ccJobCommands({ price, freeCount, app = appEntry('cc') }) {
       '1. Call `batch_convert` with `input_dir` set to the folder (or `input_paths` for a list of photos), format `jpg`, resize_width `2000` and max_bytes `"500KB"` unless the user named another size. Set `output_dir` to a new `email` folder next to the photos unless the user named another place. The originals are kept.',
       '2. Report each new file and its size, the total size of the set, and where the folder is. If budgetMet is false for a photo, say which one is still over the size.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ], app),
     jobCmd('folder-to-one-pdf.md', 'Turn a folder of photos or scans into one PDF', '<folder of images>', [
       'Put the images in $ARGUMENTS into one PDF.',
       '',
-      '1. List the image files in the folder in name order.',
+      '1. List the image files in the folder in name order. On a confirmed trial, warn before running that the album is always marked, even while free outputs are left.',
       '2. Call `create_pdf_album` with `input_paths` set to those files, `photos_per_page` `1` (one image per page, best for scans and documents; use `4` when the user wants a photo album) and `output_path` set to a PDF named after the folder, next to it.',
-      '3. Report where the PDF is, its page count and its size.',
+      '3. If the PDF was written, report its path, page count and size when returned.',
       '',
-      'Say plainly, before running it on the trial: a PDF album made on the trial is always marked, even while free outputs are left. `get_license_status` shows whether this PC has a licence.',
-      `Then tell the user, once and plainly: ${offer}`,
+      offer,
     ], app),
     jobCmd('open-any-file.md', 'Open a file nothing else opens', '<image file>', [
       'Find out what $ARGUMENTS is and turn it into a picture the user can open anywhere.',
@@ -523,7 +547,8 @@ export function ccJobCommands({ price, freeCount, app = appEntry('cc') }) {
       '3. Tell the user in a few lines what the file is, and offer a JPG copy (photos) or a PNG copy (graphics, screenshots, anything with transparency).',
       '4. Convert only when the user says yes: call `convert_image` with `input_path` set to the file and format `jpg` or format `png`. Write next to the source unless the user named another place, and say where the copy is.',
       '',
-      `Then tell the user, once and plainly: ${offer}`,
+      inspectionRule,
+      offer,
     ], app),
   ];
 }

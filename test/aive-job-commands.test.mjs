@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Same shape as priceLine('aive'): "$129 to buy once, or subscribe. Prices: <url>".
 const price = `$129 to buy once, or subscribe. Prices: ${texts.attributedBuyUrl('aive', 'plugin')}`;
 const freeExports = 5;
-const allowedTools = ['rescue_old_tape', 'enhance_video', 'get_file_info', 'list_presets', 'get_license_status'];
+const allowedTools = ['rescue_old_tape', 'enhance_video', 'get_file_info', 'list_presets', 'get_license_status', 'register_license'];
 // Every tool of the AIVE MCP server (apps.json); a tool name in a body must be one of these to be detected.
 const aiveTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'aive').tools;
 
@@ -40,7 +40,8 @@ test('each command has a frontmatter description and argument-hint', () => {
   }
 });
 
-test('bodies name only the five allowed tools', () => {
+test('bodies name only verified AIVE tools', () => {
+  for (const tool of allowedTools) assert.ok(aiveTools.includes(tool), tool);
   assert.ok(aiveTools.includes('try_video_fix'), 'apps.json aive.tools must list try_video_fix (released in 2026.7.40)');
   for (const { file, markdown } of commands()) {
     const named = aiveTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
@@ -100,6 +101,9 @@ test('whats-in-this-video only reads the file and picks a preset', () => {
 
 test('each body says the price exactly once and the free-export count exactly once', () => {
   for (const { file, markdown } of commands()) {
+    assert.match(body(markdown), /nextFullExport.*before asking for consent/, file);
+    assert.match(body(markdown), /10-second clips stay free.*full exports are watermarked and capped at 1280x720/, file);
+    if (file !== 'whats-in-this-video.md') assert.match(body(markdown), /Run it only when the user says yes/, file);
     assert.equal(count(body(markdown), price), 1, `${file}: price`);
     assert.equal(countWord(body(markdown), freeExports), 1, `${file}: free-export count`);
   }

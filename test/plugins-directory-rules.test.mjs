@@ -75,23 +75,26 @@ for (const key of Object.keys(pluginName)) {
   test(`${key}: what the README says about commands is true for every command`, () => {
     const block = disclosure(key);
     const files = commandFiles(key);
-    assert.ok(files.length > 0, `${key}: no commands generated`);
+    assert.equal(files.length, 3, `${key}: expected three commands`);
     const price = texts.priceLine(key);
-    assert.match(block, /Each command .*ends its answer with one line, once/);
-    assert.match(block, /with or without a licence/);
+    assert.ok(block.includes('When you use the trial, a command can explain the export limits and give the price, purchase link and registration step together. Registered customers receive no purchase offer.'));
+    assert.match(block, /at most one offer per job and none if the licence status is unknown/);
+    assert.doesNotMatch(block, /with or without a licence/);
     for (const f of files) {
       const text = body(read(key, 'commands', f));
       assert.equal(count(text, price), 1, `${f}: the price line must appear exactly once`);
-      const line = text.split('\n').find((l) => l.includes(price));
+      assert.match(text, /call `get_license_status`.*before/i, f);
+      assert.match(text, /registered, give no purchase offer.*unknown.*give no offer/, f);
+      assert.equal(count(text, 'Give the price, buy link and register_license step together in one message, once.'), 1, f);
+      assert.match(text, /After purchase, use register_license with the purchase email and licence key\./, f);
+      assert.doesNotMatch(text, /tell (the user|them), once and plainly/i, f);
+      const last = text.trimEnd().split('\n').pop();
+      assert.ok(last.includes(price) && last.includes('confirmed trial only'), f);
       const cmd = `\`/${pluginName[key]}:${f.replace(/\.md$/, '')}\``;
-      const conditional = line.match(/^If the user then wants (.+?), tell them, once and plainly: /);
-      if (conditional) {
-        assert.ok(block.includes(cmd), `${f}: its price line is conditional, so the README must name ${cmd}`);
-        assert.ok(block.includes(`only if you then want ${conditional[1]}`), `${f}: README must say it adds the line only if you then want ${conditional[1]}`);
-      } else {
-        assert.match(line, /^Then tell the user, once and plainly: /, `${f}: the price line is neither the closing line nor conditional`);
-        assert.equal(text.trimEnd().split('\n').pop(), line, `${f}: the README says the line ends the answer, so it must be the command's last instruction`);
-      }
+      const inspect = /^(whats-in-|open-any-file)/.test(f);
+      assert.equal(block.includes(cmd), inspect, f);
+      assert.equal(text.includes('Stop after inspection unless the user asks for a converted copy.'), inspect, f);
+      if (inspect) assert.ok(block.includes(`For ${cmd}, inspection alone gives no offer. You must ask for a converted copy first.`), f);
     }
   });
 

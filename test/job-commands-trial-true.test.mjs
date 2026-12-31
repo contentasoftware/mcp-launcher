@@ -22,10 +22,10 @@ const body = (md) => md.replace(/^---\n[\s\S]*?\n---\n/, '');
 const afterFree = {
   cad: /After that you get trial exports: STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note\. A licence removes both: /,
   aive: /After that nothing stops working: full exports are watermarked and capped at 1280x720\. A licence removes both: /,
-  vr: /; later ones are watermarked\. /,
+  vr: /; later ones are watermarked and cut at ten minutes\. /,
   cc: /; later ones carry a trial watermark\. /,
 };
-const closing = (name) => `Give this link and the prices link exactly as written here; do not search the web or the site for another link to ${name}, and never say that a licence is needed to keep using it.`;
+const closing = (name) => `Use the download link exactly as written when applicable. Do not search the web or the site for another link to ${name}, and never say that a licence is needed to keep using it. Stop here with no purchase offer.`;
 /** The directory has no size rule for a command; this keeps each one a short page (the largest base file is under 3 KB). */
 const maxBytes = 4096;
 
@@ -66,6 +66,11 @@ for (const key of keys) {
       const text = body(md);
       assert.equal(count(text, price), 1, `${f}: the price line once`);
       const line = text.split('\n').find((l) => l.includes(price));
+      assert.match(line, /confirmed trial only.*fallback only for missing fields/, f);
+      assert.match(text, /If the app reports that this PC is registered, give no purchase offer\./, f);
+      assert.match(text, /On the trial, .*price, buy link and register_license step together in one message, once\./, f);
+      assert.match(text, /After purchase, use register_license with the purchase email and licence key\./, f);
+      assert.doesNotMatch(text, /tell (the user|them), once and plainly/i, f);
       assert.match(line, afterFree[key], `${f}: the offer says what happens after the free count`);
       assert.ok(line.indexOf(line.match(afterFree[key])[0]) < line.indexOf(price), `${f}: what happens comes before the price`);
     }
@@ -81,6 +86,7 @@ for (const key of keys) {
       assert.match(para, /^If none of the tools named above is in your tool list /, `${f}: the link is in the no-tools paragraph`);
       assert.ok(para.includes(`do not pretend that ${name} ran`), `${f}: do not pretend`);
       assert.ok(para.includes('call `get_started` if it is in the list'), `${f}: get_started`);
+      assert.doesNotMatch(para, /buy\.php|give .*prices link/i, f);
       assert.ok(para.includes(closing(name)), `${f}: the approved closing sentence`);
       assert.match(para, /no Windows PC[^.]*no link/, `${f}: no link for a person without a Windows PC`);
       assert.doesNotMatch(para, /skill's section/, `${f}: a lone command has no skill section to point to`);

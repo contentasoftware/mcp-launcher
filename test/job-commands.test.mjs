@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import * as texts from '../scripts/texts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const price = '$179 to buy once, or subscribe.';
+const price = `$179 to buy once, or subscribe. Prices: ${texts.attributedBuyUrl('cad', 'plugin')}`;
 const freeCount = 10;
-const allowedTools = ['web_ready_glb', 'convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status'];
+const allowedTools = ['web_ready_glb', 'convert_cad', 'batch_convert_cad', 'get_file_info', 'render_model', 'get_license_status', 'register_license'];
 // Every tool of the CAD MCP server (apps.json); a tool name in a body must be one of these to be detected.
 const cadTools = JSON.parse(fs.readFileSync(path.join(root, 'apps.json'), 'utf8')).apps.find((a) => a.key === 'cad').tools;
 
@@ -37,7 +37,8 @@ test('each command has a frontmatter description and argument-hint', () => {
   }
 });
 
-test('bodies name only the six allowed tools', () => {
+test('bodies name only verified CAD tools', () => {
+  for (const tool of allowedTools) assert.ok(cadTools.includes(tool), tool);
   assert.ok(cadTools.includes('print_ready_stl'), 'apps.json cad.tools must list print_ready_stl (released in 1.2.8)');
   for (const { file, markdown } of commands()) {
     const named = cadTools.filter((t) => new RegExp(`\\b${t}\\b`).test(markdown));
@@ -85,6 +86,9 @@ test('web-ready-glb and printable-stl carry the right settings', () => {
 
 test('each body says the price exactly once and the free count exactly once', () => {
   for (const { file, markdown } of commands()) {
+    assert.match(body(markdown), /trialLeftOut.*no output/, file);
+    assert.match(body(markdown), /nextExportWarning.*last clean full-quality file.*next export.*trial note/, file);
+    assert.match(body(markdown), /STEP, IGES and BREP parts are meshed at draft quality and exports carry a trial note/, file);
     assert.equal(count(body(markdown), price), 1, `${file}: price`);
     assert.equal(count(body(markdown), String(freeCount)), 1, `${file}: free count`);
   }
