@@ -41,7 +41,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/cad-converter/cli.md (t
 Claude Code (Windows):
 
 ```
-claude mcp add step-to-web-glb -- cmd /c npx -y @contentasoft/step-to-web-glb@1.0.14
+claude mcp add step-to-web-glb -- cmd /c npx -y @contentasoft/step-to-web-glb@1.0.15
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -49,7 +49,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "step-to-web-glb": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/step-to-web-glb@1.0.14"] }
+    "step-to-web-glb": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/step-to-web-glb@1.0.15"] }
   }
 }
 ```
@@ -59,17 +59,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "step-to-web-glb": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/step-to-web-glb@1.0.14"] }
+    "step-to-web-glb": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/step-to-web-glb@1.0.15"] }
   }
 }
 ```
 
-Codex (`codex mcp add step-to-web-glb -- cmd /c npx -y @contentasoft/step-to-web-glb@1.0.14`, or `~/.codex/config.toml`):
+Codex (`codex mcp add step-to-web-glb -- cmd /c npx -y @contentasoft/step-to-web-glb@1.0.15`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.step-to-web-glb]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/step-to-web-glb@1.0.14"]
+args = ["/c", "npx", "-y", "@contentasoft/step-to-web-glb@1.0.15"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

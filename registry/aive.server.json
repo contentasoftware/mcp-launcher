@@ -3,7 +3,7 @@
   "name": "com.contenta-software/ai-video-enhancer",
   "title": "AI Video Enhancer Studio",
   "description": "Restore tapes, stabilize, denoise and upscale video on any Windows PC (NVIDIA RTX for AI upscaling)",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "websiteUrl": "https://www.contenta-software.com/aivideoenhancer/",
   "repository": {
     "url": "https://github.com/contentasoftware/mcp-launcher",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@contentasoft/ai-video-enhancer-mcp",
-      "version": "1.0.14",
+      "version": "1.0.15",
       "transport": {
         "type": "stdio"
       }

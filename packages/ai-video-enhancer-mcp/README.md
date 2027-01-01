@@ -41,7 +41,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/ai-video-enhancer/cli.m
 Claude Code (Windows):
 
 ```
-claude mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.14
+claude mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.15
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -49,7 +49,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "ai-video-enhancer": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.14"] }
+    "ai-video-enhancer": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.15"] }
   }
 }
 ```
@@ -59,17 +59,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "ai-video-enhancer": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.14"] }
+    "ai-video-enhancer": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.15"] }
   }
 }
 ```
 
-Codex (`codex mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.14`, or `~/.codex/config.toml`):
+Codex (`codex mcp add ai-video-enhancer -- cmd /c npx -y @contentasoft/ai-video-enhancer-mcp@1.0.15`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.ai-video-enhancer]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.14"]
+args = ["/c", "npx", "-y", "@contentasoft/ai-video-enhancer-mcp@1.0.15"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```

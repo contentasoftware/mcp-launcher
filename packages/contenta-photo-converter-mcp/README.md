@@ -39,7 +39,7 @@ https://github.com/brunojanvier77/ContentaSoft/blob/main/contenta-converter/cli.
 Claude Code (Windows):
 
 ```
-claude mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.14
+claude mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.15
 ```
 
 Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
@@ -47,7 +47,7 @@ Claude Desktop, Cursor and other clients that use `mcpServers` (JSON):
 ```json
 {
   "mcpServers": {
-    "contenta-photo-converter": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.14"] }
+    "contenta-photo-converter": { "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.15"] }
   }
 }
 ```
@@ -57,17 +57,17 @@ VS Code (`.vscode/mcp.json`, note the `servers` key):
 ```json
 {
   "servers": {
-    "contenta-photo-converter": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.14"] }
+    "contenta-photo-converter": { "type": "stdio", "command": "cmd", "args": ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.15"] }
   }
 }
 ```
 
-Codex (`codex mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.14`, or `~/.codex/config.toml`):
+Codex (`codex mcp add contenta-photo-converter -- cmd /c npx -y @contentasoft/contenta-photo-converter-mcp@1.0.15`, or `~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.contenta-photo-converter]
 command = "cmd"
-args = ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.14"]
+args = ["/c", "npx", "-y", "@contentasoft/contenta-photo-converter-mcp@1.0.15"]
 startup_timeout_sec = 60
 tool_timeout_sec = 3600
 ```
