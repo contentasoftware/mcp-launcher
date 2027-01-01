@@ -45,7 +45,7 @@ const OFFERS = {
   cad: [179, 'https://www.contenta-software.com/3dcadconverter/buy.php?utm_source=mcp&utm_medium=agent'],
 };
 const PRODUCT_NAMES = {
-  cc: 'Contenta Converter',
+  cc: 'Contenta Photo Converter',
   vr: 'VideoRecompress',
   aive: 'AI Video Enhancer',
   cad: '3D CAD Converter',

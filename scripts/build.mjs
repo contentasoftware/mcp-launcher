@@ -107,7 +107,7 @@ for (const app of apps) {
     '',
   ].join('\n'));
 
-  // The app's own name where the listing name differs (CC lists as "Contenta Photo Converter", installs as "Contenta Converter").
+  // The app's own name where the listing name differs.
   const appName = app.appName || app.product;
   const npx = `npx -y ${app.package}@${version}`;
   write(path.join(dir, 'README.md'), `# ${app.product} MCP server

@@ -5,11 +5,11 @@
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **Contenta Photo Converter** on your Windows PC: batch image conversion, resizing, effects, metadata, PDF albums and slideshows for 100+ image formats.
 
-Contenta Photo Converter is the MCP server of **Contenta Converter**, a Windows 10/11 desktop app with a free trial: https://www.contenta-converter.com/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
+This MCP server connects to **Contenta Photo Converter**, a Windows 10/11 desktop app with a free trial: https://www.contenta-converter.com/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
 
 ## How it works
 
-This package is a small launcher. It finds Contenta Converter on your PC (`contenta.exe`, installed per-user in
+This package is a small launcher. It finds Contenta Photo Converter on your PC (`contenta.exe`, installed per-user in
 `%LOCALAPPDATA%\Programs\ContentaConverter` or on your `PATH`) and runs the app's own MCP server
 (`contenta serve`) over stdio. Tools: `convert_image`, `batch_convert`, `run_job`, `check_image`, `ai_transform`, `create_pdf_album`, `create_slideshow`, `merge_pdfs`, `detect_format`, `get_file_info`, `list_formats`, `list_effects`, `read_metadata`, `write_metadata`, `get_license_status`, `register_license`.
 
@@ -88,8 +88,8 @@ Once the app is installed you can also skip the launcher: `"command": "contenta"
 - ai_transform sends the image to Google Gemini with your own Gemini API key.
 - The free trial has no end date: the first 10 outputs per PC come out clean, later ones carry a trial watermark (PDF albums, merged PDFs and slideshows are always marked on the trial). `contenta status` shows how many clean outputs are left; a batch spends one per file. A licence removes the limits.
 - Buy once or subscribe: https://www.contenta-converter.com/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=npm
-- After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on Contenta Converter's Register page or run `contenta register <email> <key>` in a terminal.
+- After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on Contenta Photo Converter's Register page or run `contenta register <email> <key>` in a terminal.
 
 ## License
 
-The launcher is MIT-licensed (see LICENSE). Contenta Converter itself is commercial software by ContentaSoft AB.
+The launcher is MIT-licensed (see LICENSE). Contenta Photo Converter itself is commercial software by ContentaSoft AB.

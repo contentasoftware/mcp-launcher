@@ -30,7 +30,7 @@ const plugin = {
 };
 const contenta = toolsRoot;
 
-// The Claude directory refuses a plugin with a tool that returns an AI-generated media file (Contenta Converter
+// The Claude directory refuses a plugin with a tool that returns an AI-generated media file (Contenta Photo Converter
 // 1.0.12, 2026-12-26: ai_transform). The photo plugin leaves that tool out of every text, and its launcher runs the
 // app's server through tool-filter.ps1, an allow-list of the plugin's other tools, so the tool is neither listed nor
 // run even though the app (and the npm package, built from apps.json by build.mjs) keep it. The skill comes from

@@ -129,10 +129,10 @@ test('packages/step-to-web-glb/README.md download.php and buy.php links carry ut
 test('afterBuyingLine names register_license, Register page, and CLI register command without old sentence', () => {
   assert.equal(typeof texts.afterBuyingLine, 'function');
 
-  const line = texts.afterBuyingLine('Contenta Converter', 'contenta');
+  const line = texts.afterBuyingLine('Contenta Photo Converter', 'contenta');
   assert.match(line, /register_license/);
   assert.match(line, /purchase email and key/i);
-  assert.match(line, /Contenta Converter's Register page/);
+  assert.match(line, /Contenta Photo Converter's Register page/);
   assert.match(line, /`contenta register <email> <key>`/);
   assert.doesNotMatch(line, /does not need to go through/i);
 });

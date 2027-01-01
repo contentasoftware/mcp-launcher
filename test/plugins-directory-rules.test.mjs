@@ -397,7 +397,7 @@ for (const key of ['vr', 'aive', 'cad']) {
   });
 }
 
-// 3. "A safety or privacy claim that the tools contradict" (Contenta Converter 1.0.14, 2026-12-28): the skill said
+// 3. "A safety or privacy claim that the tools contradict" (Contenta Photo Converter 1.0.14, 2026-12-28): the skill said
 //    "zero uploads" and that only license registration uses the network, while the app sends usage statistics.
 test('no plugin claims to be offline or silent on the network, and the photo skill names the statistics', () => {
   const claim = /zero[- ]uploads?|GDPR|\bonly\b[^.,]{0,80}\buses? the (network|internet)|never (goes|connects) online|no data leaves/i;

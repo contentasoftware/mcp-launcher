@@ -19,7 +19,7 @@ line for that app and keep only the download page. The decision deadline is
 
 | App | Command |
 | --- | --- |
-| Contenta Converter | `winget install --id XP9LW30VP3QWJN --exact --source msstore --accept-package-agreements --accept-source-agreements` |
+| Contenta Photo Converter | `winget install --id XP9LW30VP3QWJN --exact --source msstore --accept-package-agreements --accept-source-agreements` |
 | VideoRecompress Studio | `winget install --id XPFD8TK4Q1S8KL --exact --source msstore --accept-package-agreements --accept-source-agreements` |
 | AI Video Enhancer Studio | `winget install --id XP9K52T0JDGBMG --exact --source msstore --accept-package-agreements --accept-source-agreements` |
 | 3D CAD Converter | `winget install --id XPFFX7DPP437CL --exact --source msstore --accept-package-agreements --accept-source-agreements` |
@@ -58,7 +58,7 @@ line for that app and keep only the download page. The decision deadline is
 
 | App | Date and environment | winget version and Store source | Prompts shown | Microsoft account asked / required | Installed path | launch.cmd finds app | Claude Code get_started handover and tools | Cowork get_started handover and tools | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Contenta Converter | | | | | | | | | Pending |
+| Contenta Photo Converter | | | | | | | | | Pending |
 | VideoRecompress Studio | | | | | | | | | Pending |
 | AI Video Enhancer Studio | | | | | | | | | Pending |
 | 3D CAD Converter | | | | | | | | | Pending |

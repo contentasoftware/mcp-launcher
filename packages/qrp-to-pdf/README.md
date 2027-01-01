@@ -3,7 +3,7 @@
 A `.qrp` file is a saved report from an application that uses QuickReport.
 If you have an old invoice or statement, convert it to PDF to read it without the original application.
 
-**Windows 10/11 only (no Linux/Mac).** [Download Contenta Converter](https://www.contenta-converter.com/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf) and install it on the PC with your reports.
+**Windows 10/11 only (no Linux/Mac).** [Download Contenta Photo Converter](https://www.contenta-converter.com/download.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf) and install it on the PC with your reports.
 
 ## Convert from the command line
 
@@ -65,7 +65,7 @@ The free trial has no end date: the first 10 outputs per PC come out clean, late
 
 [Buy once or see subscription prices](https://www.contenta-converter.com/buy.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf)
 
-After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on Contenta Converter's Register page or run `contenta register <email> <key>` in a terminal.
+After buying, the licence key arrives by email. Once the app is installed and connected, your agent can call `register_license` with the purchase email and key in chat; you can also enter them on Contenta Photo Converter's Register page or run `contenta register <email> <key>` in a terminal.
 
-The launcher is MIT-licensed (see LICENSE). Contenta Converter is commercial software by ContentaSoft AB.
+The launcher is MIT-licensed (see LICENSE). Contenta Photo Converter is commercial software by ContentaSoft AB.
 [Privacy policy](https://www.contenta-converter.com/privacy.php?utm_source=mcp&utm_medium=agent&utm_campaign=qrp-to-pdf)

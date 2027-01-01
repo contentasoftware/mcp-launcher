@@ -37,7 +37,7 @@ test('QRP starter ships an MCP Registry manifest matching its npm package', () =
   const server = JSON.parse(read('server.json'));
   assert.equal(server.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
   assert.equal(server.name, pkg.mcpName);
-  assert.equal(server.title, 'QuickReport (.qrp) to PDF (Contenta Converter)');
+  assert.equal(server.title, 'QuickReport (.qrp) to PDF (Contenta Photo Converter)');
   assert.match(server.description, /^.{1,100}$/u);
   assert.equal(server.version, version);
   assert.equal(server.websiteUrl, cc.websiteUrl);

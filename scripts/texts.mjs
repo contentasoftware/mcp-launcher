@@ -222,7 +222,7 @@ const cliExit = '0 done · 1 unexpected error · 2 invalid arguments · 3 input 
 export const developer = {
   cc: {
     scheduleNote: 'To convert each new photo saved to a folder while you are signed in, start `watch` at logon; it runs until you sign out or close its window:',
-    schedule: 'schtasks /create /tn "Contenta Converter watch" /sc onlogon /tr "contenta watch D:\\Inbox -o D:\\Ready --format webp"',
+    schedule: 'schtasks /create /tn "Contenta Photo Converter watch" /sc onlogon /tr "contenta watch D:\\Inbox -o D:\\Ready --format webp"',
     json: cliJson,
     exit: cliExit,
   },
@@ -295,7 +295,7 @@ export const skillDescription = {
   cad: 'Convert, inspect and prepare 3D CAD and mesh files on the user\'s own Windows PC with 3D CAD Converter (the cadconvert command line and this plugin\'s MCP tools). Use when the user asks to convert STEP, IGES or BREP to STL, 3MF, GLB, OBJ or STEP for a customer or a supplier, make a small GLB to show a model on a web page, get an STL ready to 3D print at the right mesh quality, change the units or the up axis, find out what is in a 3D file (its parts, its size in mm, a picture of it), or convert a whole folder of parts at once. Windows 10/11 only.',
   aive: 'Restore and enhance videos on the user\'s own Windows PC with AI Video Enhancer Studio (the aivideoenhancer command line and this plugin\'s MCP tools). Use when the user asks to clean up old VHS, Video8, Hi8 or MiniDV tapes or camcorder footage, steady a shaky phone, GoPro or drone clip, fix noisy or interlaced video, upscale a low-resolution video, raise the frame rate to 30 or 60 fps for smoother motion, or see a before/after video of the result. It runs on any Windows PC, and AI upscaling uses an NVIDIA RTX graphics card. Windows 10/11 only.',
   vr: 'Shrink and re-encode videos on the user\'s own Windows PC with VideoRecompress Studio (the videorecompress command line and this plugin\'s MCP tools). Use when the user asks to make a video that is too big to send small enough for WhatsApp, Discord or email, free up the space taken by a folder of phone, drone, dashcam or screen-recording videos, convert videos to H.265/HEVC or AV1, find out how much smaller a video would get before compressing it, or compress a whole folder at once. Windows 10/11 only.',
-  cc: 'Convert, resize and watermark photos and images on the user\'s own Windows PC with Contenta Converter (the contenta command line and this plugin\'s MCP tools). Use when the user asks to turn camera RAW or iPhone HEIC photos into JPG, resize product photos for a shop such as Amazon, Etsy or eBay, make photos small enough to send by email, add a text watermark, put a folder of photos or scans into one PDF, open an old or unusual image file that nothing else opens (PSD, TIFF, AVIF, JPEG XL and 100+ other formats), or convert a whole folder at once. Windows 10/11 only.',
+  cc: 'Convert, resize and watermark photos and images on the user\'s own Windows PC with Contenta Photo Converter (the contenta command line and this plugin\'s MCP tools). Use when the user asks to turn camera RAW or iPhone HEIC photos into JPG, resize product photos for a shop such as Amazon, Etsy or eBay, make photos small enough to send by email, add a text watermark, put a folder of photos or scans into one PDF, open an old or unusual image file that nothing else opens (PSD, TIFF, AVIF, JPEG XL and 100+ other formats), or convert a whole folder at once. Windows 10/11 only.',
 };
 
 /**
