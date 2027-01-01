@@ -201,7 +201,7 @@ ${jobCommands.map(({ file, markdown }) => `- \`/${p.name}:${file.replace(/\.md$/
 **Windows 10/11 only.** There is no Mac or Linux version: on a Mac or Linux machine the plugin installs, but its
 server cannot start.
 
-Use **${app.product}**${app.appName ? ` (the ${appName} app)` : ''} from your AI agent on your Windows PC: ${app.summary}. You ask in plain words and the
+Use **${app.product}**${appName !== app.product ? ` (the ${appName} app)` : ''} from your AI agent on your Windows PC: ${app.summary}. You ask in plain words and the
 agent does the work on files on your computer. It works with any agent that runs local MCP servers: Cursor,
 Claude Code, Codex, VS Code, Windsurf and others.
 ${audience[app.key] ? `\n${audience[app.key]}\n` : ''}

@@ -117,7 +117,7 @@ for (const app of apps) {
 Lets an AI agent (Claude Code, Claude Desktop/Cowork, Codex, Cursor, VS Code and other MCP clients) use
 **${app.product}** on your Windows PC: ${app.summary}.
 
-${app.appName ? `${app.product} is the MCP server of **${appName}**, a` : `${app.product} is a`} Windows 10/11 desktop app with a free trial: ${withMcpAttribution(app.downloadUrl, 'npm')}
+${appName !== app.product ? `${app.product} is the MCP server of **${appName}**, a` : `${app.product} is a`} Windows 10/11 desktop app with a free trial: ${withMcpAttribution(app.downloadUrl, 'npm')}
 
 ## How it works
 
